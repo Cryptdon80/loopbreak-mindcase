@@ -1099,3 +1099,12 @@ html[data-theme="light"] .proofCard strong,html[data-theme="light"] .proofCheck 
 .menuBtn[aria-expanded="true"] .iconClose{display:block}
 body.menuOpen .topbar{z-index:90}
 .siteMenu{padding-top:78px}
+
+/* Mobile hero order: words first, photo after, no blank first screen. */
+@media(max-width:759px){
+  .hero{display:flex;flex-direction:column}
+  .heroInner{order:1}
+  .floatPhotoA{order:2;margin-top:24px}
+  .floatPhotoB{display:none}
+}
+.hero .heroOrb{position:absolute!important}
