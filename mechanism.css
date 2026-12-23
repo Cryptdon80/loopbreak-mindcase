@@ -1,0 +1,16 @@
+
+/* Vortex mechanism: sidebar app shell, dense dashboard. Own identity only. */
+:root{--mech:#c8f169}
+@media(min-width:1024px){
+ body{padding-left:232px}
+ header{position:fixed!important;left:0;top:0;bottom:0;width:232px;height:100dvh;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;gap:18px;padding:22px 16px!important;background:#0b0d0a!important;color:#eef2e6!important;border-right:1px solid #22261f;overflow-y:auto;z-index:60}
+ header a,header button{color:#eef2e6!important}
+ header nav{display:flex;flex-direction:column;gap:4px;align-items:stretch;width:100%}
+ header nav a{padding:9px 10px;border-radius:8px;font-size:13px}
+ header nav a:hover{background:#1c2118}
+ main,section{max-width:1240px}
+}
+h1{letter-spacing:-.02em}
+[class*=card],[class*=panel],[class*=board]{border-radius:14px}
+button,[class*=btn],[class*=cta]{border-radius:999px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

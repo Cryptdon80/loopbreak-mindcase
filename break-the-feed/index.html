@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-sleek="orbit" data-mechanism="vortex">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Loopbreak. Find the posts the feed buried.</title>
+<meta name="description" content="Type a niche. Loopbreak ranks small posts by saves, shares and replies, not views, then turns the pattern into your next post brief.">
+<script>(function(){try{var q=new URLSearchParams(location.search).get("theme");var t=q||localStorage.getItem("loopbreak-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}})();</script>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="motion.css">
+<link rel="stylesheet" href="sleek-3d.css"><style>:root{--sleek-accent:#34d399}</style><link rel="stylesheet" href="fintech.css">
+<link rel="stylesheet" href="nav-variety.css">
+<link rel="stylesheet" href="web3.css">
+<link rel="stylesheet" href="mechanism.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#top" aria-label="Loopbreak home">
+    <span class="brandMark">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 1 2.3 5.6M4 12H2m2 0 2-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8v4l3 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </span>
+    <span>Loopbreak</span>
+  </a>
+  <div class="topActions">
+    <a class="pill seeSample" id="modePill" href="#boardSection" title="See the sample board. Demo posts only, not live data.">See sample</a>
+    <button class="themeBtn" id="themeBtn" type="button" aria-label="Switch to dark mode" aria-pressed="false">
+      <svg class="iconMoon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      <svg class="iconSun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <button class="menuBtn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="siteMenu">
+      <svg class="iconMenu" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <svg class="iconClose" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="menuBackdrop" id="menuBackdrop" hidden></div>
+<aside class="siteMenu" id="siteMenu" aria-label="Menu" aria-hidden="true">
+  <div class="menuHead">
+    <span class="menuBrand">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 1 2.3 5.6M4 12H2m2 0 2-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8v4l3 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      Loopbreak
+    </span>
+  </div>
+  <form class="menuSearch" id="menuSearchForm" autocomplete="off">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m20 20-3.8-3.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <input id="menuTopicInput" type="search" placeholder="Search niche" aria-label="Search a niche">
+    <button type="submit" aria-label="Break this niche">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </form>
+  <p class="menuLive"><span class="liveDot" aria-hidden="true"></span>Sample, or your own CSV</p>
+  <nav aria-label="Sections">
+    <ul class="menuList">
+      <li><a href="#top"><span class="menuWord">Home</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#import"><span class="menuWord">Import</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#boardSection"><span class="menuWord">Board</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#brief"><span class="menuWord">Brief</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#saved"><span class="menuWord">Saved</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#call"><span class="menuWord">Your call</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#backtest"><span class="menuWord">Formula</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#super"><span class="menuWord">Calibrate</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#cost"><span class="menuWord">Cost</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#real"><span class="menuWord">What's real</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#proof"><span class="menuWord">Proof</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+    </ul>
+  </nav>
+  <p class="menuFine">Sample boards by default. Import a CSV to score your own posts. Live platform data is not connected yet.</p>
+</aside>
+
+<main id="top">
+  <section class="hero">
+    <div class="heroOrb" aria-hidden="true"><span class="orbCore"></span><span class="orbRing orbRingA"></span><span class="orbRing orbRingB"></span></div>
+    <div class="heroGrid" aria-hidden="true"></div>
+    <figure class="floatPhoto floatPhotoA"><img src="assets/thumbs/podcast-clips.jpg" alt="Podcast microphone in a recording studio" width="720" height="480"><figcaption><strong>Saves x3</strong><span>sample post preview</span></figcaption></figure>
+    <figure class="floatPhoto floatPhotoB"><img src="assets/thumbs/gaming-clip.jpg" alt="Gaming setup with a controller and screen" width="720" height="480" loading="lazy"><figcaption><strong>Shares x2.5</strong><span>sample post preview</span></figcaption></figure>
+    <div class="heroInner">
+      <p class="eyebrow livePill"><span class="liveDot" aria-hidden="true"></span><span class="liveWord">Live</span><span class="eyebrowText">Break the Feed entry prototype</span></p>
+      <h1>Find the posts<br>the feed <span class="gold gradWord">buried.</span></h1>
+      <p class="lede">Views lie. <span class="accent">Saves</span>, <span class="accent">shares</span> and <span class="accent">replies</span> do not. Type a niche and Loopbreak ranks small posts by <span class="accentWarm">effort signals</span>, then turns the winning pattern into your next post.</p>
+      <div class="heroPills" aria-label="Signals Loopbreak ranks by">
+        <span>Saves first</span><span>Shares count</span><span>Replies count</span><span>Views x0</span>
+      </div>
+      <form id="searchForm" class="search" autocomplete="off">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m20 20-3.8-3.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <input id="topicInput" type="search" placeholder="Try clipping, Afrobeats, Lagos food" value="clipping" aria-label="Niche or topic">
+        <button type="submit">Break it
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </form>
+      <div class="chips" id="chips" aria-label="Popular niches"></div>
+      <p class="fineprint heroFine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 3 8.4 7 10 4-1.6 7-5.4 7-10V6l-7-3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>No login. No card. Sample boards are labelled as sample. Or import your own CSV below and score your real posts in this browser. Nothing is uploaded. Live platform data is not connected yet.</span></p>
+    </div>
+  </section>
+
+  <div class="marquee" aria-hidden="true">
+    <div class="marqueeTrack">
+      <span>Saves x3</span><i></i><span>Shares x2.5</span><i></i><span>Replies x2</span><i></i><span>Views x0</span><i></i><span>Ranked by effort, not reach</span><i></i><span>Sample board</span><i></i>
+      <span>Saves x3</span><i></i><span>Shares x2.5</span><i></i><span>Replies x2</span><i></i><span>Views x0</span><i></i><span>Ranked by effort, not reach</span><i></i><span>Sample board</span><i></i>
+    </div>
+  </div>
+
+
+  <nav class="quickActions" id="quickActions" aria-label="Quick actions">
+    <a class="qa qaEmerald" href="#import">
+      <span class="qaIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5m0 0 4 4m-4-4L8 9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v3a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>
+      <span class="qaLabel">Import CSV</span><small class="qaSub">your posts</small>
+    </a>
+    <a class="qa qaOrange isActive" href="#boardSection" aria-current="true">
+      <span class="qaIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8m-4-4v4M7 4h10v5a5 5 0 0 1-10 0z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4m10-5h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="qaLabel">Board</span><small class="qaSub">buried gold</small>
+    </a>
+    <a class="qa qaViolet" href="#brief">
+      <span class="qaIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
+      <span class="qaLabel">Brief</span><small class="qaSub">next post</small>
+    </a>
+    <a class="qa qaBlue" href="#saved">
+      <span class="qaIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12V21l-6-4.2L6 21z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg></span>
+      <span class="qaLabel">Saved</span><small class="qaSub">boards, alerts</small>
+    </a>
+  </nav>
+
+  <section class="stats" aria-label="How the score works">
+    <article class="statCard statTeal"><img class="statImg" src="assets/thumbs/podcast-clips.jpg" alt="Podcast microphone" loading="lazy"><small>Signal 01</small><strong>Saves x3</strong><span>People keep what helps them later.</span></article>
+    <article class="statCard statBlue"><img class="statImg" src="assets/thumbs/afrobeats-step.jpg" alt="Dancer mid step" loading="lazy"><small>Signal 02</small><strong>Shares x2.5</strong><span>People send what says it for them.</span></article>
+    <article class="statCard statGreen"><img class="statImg" src="assets/thumbs/football-trap.jpg" alt="Football stadium" loading="lazy"><small>Signal 03</small><strong>Replies x2</strong><span>People argue with what matters.</span></article>
+    <article class="statCard statGold"><img class="statImg" src="assets/thumbs/motivation-clip.jpg" alt="Runner at sunrise" loading="lazy"><small>Signal 04</small><strong>Views x0</strong><span>Reach is the thing we are correcting for.</span></article>
+  </section>
+
+
+  <section class="importer panel" id="import" aria-labelledby="importTitle">
+    <div class="sectionHead">
+      <div>
+        <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>01 / Your numbers</p>
+        <h2 id="importTitle">Score your own posts</h2>
+        <p>Upload or paste a CSV of posts you already have numbers for. Loopbreak scores them with the same weights as the sample board: saves, shares and replies per view, outlier against your typical post, and freshness. Views alone score zero. The file is parsed in this browser and never uploaded.</p>
+      </div>
+      <span class="pill pillSoft">Your imported data</span>
+    </div>
+    <div class="importGrid">
+      <div class="dropZone" id="dropZone">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <strong>Drop a .csv file here</strong>
+        <span>or pick one from your device</span>
+        <label class="primaryBtn fileBtn" for="csvFile">Choose CSV file</label>
+        <input class="visuallyHidden" id="csvFile" type="file" accept=".csv,text/csv,text/plain">
+        <p class="fineprint" id="csvFileName">No file chosen. Up to 500 rows are scored.</p>
+      </div>
+      <div class="pasteBox">
+        <label for="csvText"><strong>Or paste CSV text</strong></label>
+        <textarea id="csvText" rows="7" spellcheck="false" placeholder="title,creator,platform,views,saves,shares,replies,followers,age_hours,typical_views"></textarea>
+        <div class="importActions">
+          <button class="primaryBtn" id="scoreCsvBtn" type="button">Score my CSV</button>
+          <button class="ghostBtn" id="sampleCsvBtn" type="button">Download sample CSV</button>
+          <button class="ghostBtn" id="clearImportBtn" type="button" hidden>Back to sample board</button>
+        </div>
+      </div>
+    </div>
+    <div class="columnSpec">
+      <p><strong>Required columns:</strong> <code>title, views, saves, shares, replies</code></p>
+      <p><strong>Optional, they sharpen the score:</strong> <code>creator, platform, likes, followers, age_hours, typical_views, hook, tags, image_url</code></p>
+      <p class="fineprint">Quoted titles with commas are fine. Counts like 12,400 and 12.4k are read as numbers. Missing optional columns are named in the result, never guessed silently. The sample CSV has invented example rows, labelled as examples in their titles.</p>
+    </div>
+    <div id="importResult" aria-live="polite"></div>
+  </section>
+
+  <section class="boardWrap dashboard" id="boardSection" aria-labelledby="boardTitle">
+    <div class="dashBar" aria-hidden="true">
+      <span class="dashDots"><i></i><i></i><i></i></span>
+      <span class="dashName">Loopbreak board</span>
+      <span class="dashLive"><span class="liveDot"></span><span id="dashMode">Sample</span></span>
+    </div>
+    <div class="sectionHead">
+      <div>
+        <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>02 / The board</p>
+        <h2 id="boardTitle">Buried Gold board</h2>
+        <p id="boardSub">Ranked by effort, not reach.</p>
+      </div>
+      <select id="platformFilter" aria-label="Filter by platform">
+        <option value="all">All platforms</option>
+        <option value="tiktok">TikTok</option>
+        <option value="instagram">Instagram</option>
+        <option value="x">X</option>
+        <option value="youtube">YouTube</option>
+        <option value="reddit">Reddit</option>
+      </select>
+    </div>
+    <div id="bandPanel" class="bandPanel"></div>
+    <div id="board" class="board"></div>
+  </section>
+
+  <section class="brief panel" id="brief" aria-labelledby="briefTitle">
+    <div class="sectionHead">
+      <div>
+        <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>03 / Next post</p>
+        <h2 id="briefTitle">Your next post brief</h2>
+        <p id="briefSub">Built from the top three buried posts. Copy the pattern, never the post.</p>
+      </div>
+      <button class="ghostBtn" id="copyBriefBtn" type="button">Copy brief</button>
+    </div>
+    <div id="briefBody"></div>
+  </section>
+
+  <section class="saved panel" id="saved" aria-labelledby="savedTitle">
+    <div class="sectionHead">
+      <div>
+        <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>04 / On this device</p>
+        <h2 id="savedTitle">Saved boards and alerts</h2>
+        <p>Save a board to reopen it later, and set the flag threshold local alerts use. It is the same line as the board legend and the backtest headline. Both live in this browser on this device only. Nothing is emailed, pushed or messaged to anyone.</p>
+      </div>
+      <button class="primaryBtn iconBtn" id="saveBoardBtn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        Save this board
+      </button>
+    </div>
+    <div id="savedList" class="savedList"></div>
+    <div class="alertBox">
+      <h3>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20a2.2 2.2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Local alert preference
+      </h3>
+      <label class="toggleRow">
+        <input type="checkbox" id="alertEnabled">
+        <span>Show local alerts on this device when a post on the current board clears my flag threshold</span>
+      </label>
+      <label class="thresholdRow" for="alertThreshold">
+        <span>Flag threshold, shared with board and backtest</span>
+        <input type="range" id="alertThreshold" min="30" max="95" step="1" value="62">
+        <output id="alertThresholdOut" for="alertThreshold">62</output>
+      </label>
+      <button class="ghostBtn" id="saveAlertBtn" type="button">Save alert preference</button>
+      <p class="fineprint" id="alertBandContext"></p>
+      <p class="fineprint" id="alertStatus">Stored on this device only. No email, push or message is sent.</p>
+      <div id="alertMatches"></div>
+    </div>
+  </section>
+
+  <section class="call panel" id="call" aria-labelledby="callTitle">
+    <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>05 / Make the call</p>
+    <h2 id="callTitle">Make a breakout call</h2>
+    <p>Pick one buried post you believe breaks out in seven days. Share the card, come back, and see if you read the feed better than the feed read itself.</p>
+    <div id="callBody" class="callBody"></div>
+    <div class="callActions">
+      <button class="primaryBtn" id="shareCardBtn" type="button">Download share card</button>
+      <button class="ghostBtn" id="copyShareBtn" type="button">Copy share text</button>
+    </div>
+    <p class="fineprint" id="callStatus">No call yet. Tap “Call it” on any post above.</p>
+  </section>
+
+  <section class="backtest panel" id="backtest" aria-labelledby="backtestTitle">
+    <div class="sectionHead">
+      <div>
+        <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>06 / Formula check</p>
+        <h2 id="backtestTitle">Formula thresholds, hardening and backtest</h2>
+        <p>What each score band means, how the score resists gaming, and how it would have done on sample posts with invented sample outcomes seven days later. Sample backtest only: not live data, not a prediction, and no promise about any real post. The sample outcomes were built to travel with the same signals the score reads, so strong sample numbers are expected by construction and prove nothing about real feeds. What this section can honestly show is whether the ranking stays stable when thresholds and weights move.</p>
+      </div>
+      <span class="pill pillSoft">Sample, not live</span>
+    </div>
+    <div id="backtestBody"></div>
+  </section>
+
+  
+<section class="panel superPanel" id="super" aria-labelledby="superTitle">
+  <div class="sectionHead">
+    <div>
+      <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>Calibrate and keep</p>
+      <h2 id="superTitle">Calibrate the flag line. Keep the winners.</h2>
+      <p>Outlier tools hide their maths. Here the baseline is a creator median you can check, the flag line can be calibrated against posts that actually broke out, hook shapes are ranked on this board, and the top ten export as a swipe file or CSV. Mindcase is not connected, so this runs on the sample board or your imported CSV only, in this browser.</p>
+    </div>
+    <span class="pill pillSoft" id="superSource">Sample board</span>
+  </div>
+  <figure class="superWide"><img src="assets/thumbs/podcast-clips.jpg" alt="Podcast microphone in a recording studio" loading="lazy"><figcaption>Sample post preview. Borrow the shape, never the post.</figcaption></figure>
+  <div class="superGrid">
+    <article class="superCard">
+      <h3>Calibrate</h3>
+      <p class="fineprint" id="calibrateIntro">Mark the posts that actually broke out, then earn the flag line.</p>
+      <div id="calibrateMarks"></div>
+      <div id="calibrateOut" aria-live="polite"></div>
+      <button type="button" class="primaryBtn" id="applyCalibrateBtn">Apply best flag line</button>
+    </article>
+    <article class="superCard">
+      <h3>Creator median baselines</h3>
+      <div id="baselineOut" aria-live="polite"></div>
+    </article>
+    <article class="superCard">
+      <h3>Hook leaderboard</h3>
+      <div id="hookOut" aria-live="polite"></div>
+    </article>
+    <article class="superCard">
+      <h3>Swipe file and board CSV</h3>
+      <p class="fineprint">Top ten shapes with hook, numbers, outlier ratio and tags, ready for your notes. The CSV carries the whole board with bands and ratios.</p>
+      <div class="superBtns">
+        <button type="button" class="primaryBtn" id="swipeBtn">Download swipe file</button>
+        <button type="button" class="primaryBtn" id="boardCsvBtn">Download board CSV</button>
+        <button type="button" class="primaryBtn" id="swipeCopyBtn">Copy swipe file</button>
+      </div>
+      <p class="fineprint" id="superMsg" aria-live="polite"></p>
+    </article>
+  </div>
+  <div class="superGrid" style="margin-top:14px">
+    <article class="superCard super2Card">
+      <h3>Data quality check</h3>
+      <p class="fineprint">Before you trust a rank, check the rows under it. Gaps, duplicates and impossible counts are named, not hidden.</p>
+      <div id="qualityOut" aria-live="polite"></div>
+    </article>
+    <article class="superCard super2Card">
+      <h3>Share kit and digest</h3>
+      <p class="fineprint">A post draft and a digest from the current board. Copy them, edit them, post them yourself. Nothing is sent for you.</p>
+      <div id="shareOut" aria-live="polite"></div>
+      <div class="superBtns">
+        <button type="button" class="primaryBtn" id="shareCopyBtn">Copy post draft</button>
+        <button type="button" class="primaryBtn" id="digestBtn">Download digest</button>
+      </div>
+      <p class="fineprint" id="shareMsg" aria-live="polite"></p>
+    </article>
+  </div>
+</section>
+
+<section class="cost panel" id="cost" aria-labelledby="costTitle">
+    <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>07 / Real users</p>
+    <h2 id="costTitle">Built to survive real users</h2>
+    <p>Mindcase is not connected in this build, and no API key has been used. This is the planned live route: one capped sweep of public posts per topic through Mindcase, cached for six hours, so a thousand people reading one board cost the same as one person building it. Connecting it is an owner step, with the key held on a server, never in browser code.</p>
+    <div id="costBody"></div>
+  </section>
+
+  <section class="real panel" id="real" aria-labelledby="realTitle">
+    <div class="sectionHead">
+      <div>
+        <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>08 / No dressing up</p>
+        <h2 id="realTitle">What's real</h2>
+        <p>What runs for real in this build, what is sample, and what still needs the owner. If a row says sample, treat every number in it as invented.</p>
+      </div>
+    </div>
+    <table class="realTable">
+      <thead><tr><th>Part</th><th>Status</th><th>What it means</th></tr></thead>
+      <tbody>
+        <tr><td><strong>CSV import and scoring</strong></td><td><span class="statusPill statusReal">Real now</span></td><td>Your file or pasted text is parsed in this browser, scored with the weights on each card, and ranked as Your imported data. Nothing is uploaded, stored on a server, or sent anywhere.</td></tr>
+        <tr><td><strong>Score maths and breakdown</strong></td><td><span class="statusPill statusReal">Real now</span></td><td>One set of weights in the code: saves x3, shares x2.5, replies x2, likes x0.4 capped at 6 effort points, views x0, plus outlier, velocity and a tapered small creator part. Safeguards shrink tiny view counts, impossible signal counts, identical bot like signals and duplicate rows, and every card names the safeguards that fired so you can check the sum.</td></tr>
+        <tr><td><strong>Brief from the top three</strong></td><td><span class="statusPill statusReal">Real now</span></td><td>Rule based, not AI. It reads the top three ranked posts, sample or imported, and names the titles, creators and rates it used.</td></tr>
+        <tr><td><strong>Saved boards, alerts, breakout call</strong></td><td><span class="statusPill statusReal">Real now</span></td><td>Stored in this browser on this device only. Alerts are an on screen check against your flag threshold, the same line the board recount and backtest headline use. Moving it recounts posts, it never changes a score. No email, push or message is sent to anyone.</td></tr>
+        <tr><td><strong>Score bands and flag threshold</strong></td><td><span class="statusPill statusReal">Real now</span></td><td>Buried gold, Strong, Watch and Thin are defined once in the code and used on every card, the board legend, alerts, the brief and the backtest. The flag threshold defaults to the Strong cut and can be moved within its stated range. Bands describe the score, they are not a promise about any real post.</td></tr>
+        <tr><td><strong>Niche sample boards</strong></td><td><span class="statusPill statusSample">Sample</span></td><td>Invented posts, creators and numbers, built per niche so you can see the ranking work. Photos are sample previews, not the named creators or posts.</td></tr>
+        <tr><td><strong>Formula hardening and backtest</strong></td><td><span class="statusPill statusSample">Sample</span></td><td>The safeguards run for real on every score. The backtest numbers use invented outcomes seven days later across pooled sample boards, with threshold and weight sensitivity. It checks stability of the scoring shape on made up history. It is not live data and not a prediction.</td></tr>
+        <tr><td><strong>Live platform boards via Mindcase</strong></td><td><span class="statusPill statusOwner">Owner step</span></td><td>Mindcase is not connected and no API key has been used. Live boards need the owner to connect Mindcase on a server, cap rows per sweep, and cache boards per topic, as costed above.</td></tr>
+        <tr><td><strong>Accounts, payments, email alerts</strong></td><td><span class="statusPill statusOwner">Owner step</span></td><td>Not built. There is no login, no card, and no way for this page to message you. Anything like that needs the owner to add it with consent first.</td></tr>
+        <tr><td><strong>Deployment and submission</strong></td><td><span class="statusPill statusOwner">Owner step</span></td><td>Not deployed and not submitted. This is a local static build until the owner puts it on a public link and enters it.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 class="realSub">Questions people will ask</h3>
+    <div class="faqList">
+      <details><summary>Is my CSV uploaded anywhere?</summary><p>No. The file is read by your browser and scored on this page. Close the tab and the imported board is gone. If you want to keep it, keep your CSV and import it again.</p></details>
+      <details><summary>Why do views score zero?</summary><p>Views are the thing the feed already rewards, so they are the divisor, not the prize. A post with a million views and thin saves ranks below a small post people keep saving, sharing and replying to. That gap is the buried gold.</p></details>
+      <details><summary>What columns does my CSV need?</summary><p>Required: title, views, saves, shares, replies. Optional columns that sharpen the score: creator, platform, likes, followers, age_hours, typical_views, hook, tags, image_url. Common aliases like comments for replies and bookmarks for saves are accepted.</p></details>
+      <details><summary>What if I do not know typical_views or age_hours?</summary><p>Leave them out. The outlier part then scores neutral instead of guessing your average, freshness uses a neutral 24 hours, and the result names every fallback it used. Add the real numbers and the score gets sharper.</p></details>
+      <details><summary>Are the niche boards real posts?</summary><p>No. They are sample boards with invented posts, labelled as sample on the board and on every card. Import a CSV to see your own numbers ranked instead.</p></details>
+      <details><summary>Can a post game the score?</summary><p>It is built to resist the obvious routes. Signals above views are clamped and flagged, tiny view counts get a confidence shrink, likes alone can add at most 6 effort points, future dates hit an age floor, old viral posts lose velocity points, a made up tiny typical earns almost no outlier bonus, identical saves, shares and replies at volume shrink as bot like, and duplicate rows shrink each other. Every safeguard that fires is named on the card. Bought saves at real volume would still look like saves, which is why live data would need platform level fraud signals this prototype does not have.</p></details>
+      <details><summary>What do the score bands and flag threshold mean?</summary><p>The board legend and the Formula section explain each band, Buried gold, Strong, Watch and Thin, with the effort rate that usually sits behind it. The flag threshold is your line for counting a post as flagged. It defaults to the Strong cut, it is shared by the board, local alerts and the backtest headline, and moving it recounts the current board live without changing any score.</p></details>
+      <details><summary>Does a high score guarantee a breakout?</summary><p>No. The score reads effort signals that usually travel with breakouts, saves, shares and replies per view, but no score can promise what a feed does next. The breakout call is a game against that uncertainty, not a forecast.</p></details>
+      <details><summary>When do live boards arrive?</summary><p>When the owner connects Mindcase on a server with capped, cached sweeps of public post data. Until then, sample boards and your own CSV are the honest routes, and this page says so.</p></details>
+    </div>
+
+    <h3 class="realSub">Roadmap</h3>
+    <ol class="roadmap">
+      <li><strong>Now, in this build.</strong> Sample niche boards, CSV import scored locally, score breakdown on every card, brief from the top three, saved boards and local alerts on this device.</li>
+      <li><strong>Next, owner step.</strong> Connect Mindcase server side, capped rows per topic, boards cached for six hours, live rows labelled with platform, creator and age. Sample labels stay until live rows replace them.</li>
+      <li><strong>Then.</strong> Save imported boards on the device, track breakout calls against real numbers a week later, and let people re-import a fresh CSV to see scores move.</li>
+      <li><strong>Later, only with consent.</strong> Accounts and email alerts for people who ask for them. No bought engagement, no private accounts, no scraping behind a login, at any step.</li>
+    </ol>
+  </section>
+  <section class="proof panel" id="proof" aria-labelledby="proofTitle">
+    <div class="sectionHead">
+      <div>
+        <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>09 / Portfolio review</p>
+        <h2 id="proofTitle">Proof of Functionality</h2>
+        <p>Every claim a reviewer might test sits in one of three states. Working code, demonstration material, and work not built yet are kept apart on purpose.</p>
+      </div>
+    </div>
+    <div class="proofGrid">
+      <article class="proofCard proofReal">
+        <p><span class="statusPill statusReal">Actually implemented and tested</span></p>
+        <ul>
+          <li><strong>CSV import.</strong> Upload or paste a CSV and it is parsed in this browser, never uploaded. Required columns are title, views, saves, shares and replies. Aliases and missing optional columns are named, not guessed silently.</li>
+          <li><strong>Real scoring.</strong> Imported and sample posts use the same weights: saves x3, shares x2.5, replies x2, likes x0.4 capped, views x0, plus outlier, velocity and small creator parts. Each card breakdown shows the inputs, points and safeguards behind its score.</li>
+          <li><strong>Anti-gaming safeguards.</strong> Tiny view counts shrink for confidence, signals above views are clamped, likes alone cannot carry a post, identical bot like signals and duplicate rows shrink, an untrusted typical view count earns little outlier credit, and age and velocity rules stop old or future dated posts claiming freshness.</li>
+          <li><strong>Data quality, share kit and digest.</strong> Rows on the board are checked for gaps, duplicates and impossible counts with fixes named. A post draft and a digest are built from the current board and flag line for the owner to copy or download. Nothing is posted or sent.</li>
+          <li><strong>Calibration.</strong> Marked breakouts are swept across flag lines with precision, recall and F1, and the best line can be applied in one tap. The calibration code is real and tested. Sample marks are invented, as stated in the next state.</li>
+        </ul>
+      </article>
+      <article class="proofCard proofSample">
+        <p><span class="statusPill statusSample">Demonstration sample or mocked</span></p>
+        <ul>
+          <li><strong>Sample boards are invented.</strong> The niche posts, creators and numbers were made for this prototype so the ranking can be seen working. Card photos and avatars are sample previews, not the named creators or posts.</li>
+          <li><strong>Sample CSV rows are invented</strong> and labelled as examples in their titles.</li>
+          <li><strong>Backtest outcomes are invented,</strong> including the sample outcomes seven days later and the sample calibration marks. They travel with the same signals the score reads, so strong sample results are expected by construction. That check shows ranking stability when thresholds and weights move. It does not validate real breakouts.</li>
+        </ul>
+      </article>
+      <article class="proofCard proofMissing">
+        <p><span class="statusPill statusOwner">Not yet implemented</span></p>
+        <ul>
+          <li><strong>Mindcase is not connected.</strong> No API key has been entered or used, and there is no server sweep or cache yet.</li>
+          <li><strong>No live platform data.</strong> There are no live boards from TikTok, Instagram, X, YouTube or Reddit in this build. The routes that work today are the labelled sample boards and your own imported CSV.</li>
+          <li><strong>No measured 7-day outcomes.</strong> Real posts have not been tracked for seven days against their scores, so breakout prediction is not validated and no score here is a promise about a real post.</li>
+          <li><strong>Accounts, payments and email alerts are not built,</strong> and this build is not deployed or submitted.</li>
+        </ul>
+      </article>
+    </div>
+    <p class="proofCheck"><strong>Reviewer check:</strong> import a small CSV, open a card breakdown, then move the flag line and mark breakouts in Calibrate. The sample board stays labelled sample throughout.</p>
+  </section>
+</main>
+
+<footer>
+  <p>Loopbreak prototype for Break the Feed by Mindcase. Sample boards by default, labelled as sample. Imported CSVs are your imported data, scored in your browser and never uploaded. Post photos and avatars on sample cards are sample previews, not the creators or posts named. Mindcase is not connected. Not submitted, not deployed, no API key used.</p>
+  <p>Public post data only. No private accounts, no bought engagement, no scraping behind a login.</p>
+</footer>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="core.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  var btn = document.getElementById("themeBtn");
+  if (!btn) return;
+  function apply(theme, save) {
+    document.documentElement.dataset.theme = theme;
+    var light = theme === "light";
+    btn.setAttribute("aria-pressed", String(!light));
+    btn.setAttribute("aria-label", light ? "Switch to dark mode" : "Switch to light mode");
+    if (save) { try { localStorage.setItem("loopbreak-theme", theme); } catch (e) {} }
+  }
+  apply(document.documentElement.dataset.theme === "dark" ? "dark" : "light", false);
+  btn.addEventListener("click", function () {
+    apply(document.documentElement.dataset.theme === "light" ? "dark" : "light", true);
+  });
+})();
+(function () {
+  var menuBtn = document.getElementById("menuBtn");
+  var menu = document.getElementById("siteMenu");
+  var backdrop = document.getElementById("menuBackdrop");
+  var topbar = document.querySelector(".topbar");
+  if (!menuBtn || !menu || !backdrop) return;
+  function setMenu(open) {
+    document.body.classList.toggle("menuOpen", open);
+    menuBtn.setAttribute("aria-expanded", String(open));
+    menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    menu.setAttribute("aria-hidden", String(!open));
+    backdrop.hidden = !open;
+    if (!open) menuBtn.focus();
+  }
+  menuBtn.addEventListener("click", function () {
+    setMenu(!document.body.classList.contains("menuOpen"));
+  });
+  if (topbar) topbar.addEventListener("click", function (e) {
+    if (document.body.classList.contains("menuOpen") && !e.target.closest("#menuBtn")) setMenu(false);
+  });
+  backdrop.addEventListener("click", function () { setMenu(false); });
+  menu.querySelectorAll("a").forEach(function (a) {
+    a.addEventListener("click", function () { setMenu(false); });
+  });
+  var menuSearch = document.getElementById("menuSearchForm");
+  if (menuSearch) menuSearch.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var topic = document.getElementById("menuTopicInput").value.trim();
+    if (!topic) return;
+    document.getElementById("topicInput").value = topic;
+    setMenu(false);
+    document.getElementById("searchForm").requestSubmit();
+    document.getElementById("boardSection").scrollIntoView({ behavior: "smooth" });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && document.body.classList.contains("menuOpen")) setMenu(false);
+  });
+})();
+</script>
+<script src="motion.js" defer></script>
+<script src="sleek-3d.js" defer></script><script src="nav-variety.js" data-mech="virtuals" data-cta="See the board" defer></script>
+</body>
+</html>
