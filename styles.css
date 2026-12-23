@@ -762,18 +762,6 @@ html[data-theme="light"] .traceTotal b{color:#0c1f18}
   background:linear-gradient(135deg,var(--orange),var(--orange2));color:#fff7ed;
 }
 .menuSearch button svg{width:17px;height:17px}
-.menuActions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
-.menuAction{
-  display:grid;justify-items:center;gap:5px;padding:11px 4px 9px;border-radius:16px;
-  border:1px solid var(--line);background:rgba(9,44,35,.45);color:var(--text);
-  text-decoration:none;font-size:12px;font-weight:850;cursor:pointer;
-  transition:border-color .18s ease,background .18s ease,color .18s ease;
-}
-.menuAction svg{width:20px;height:20px;color:var(--emerald2)}
-.menuAction:hover{border-color:var(--line-strong);color:var(--emerald2)}
-.menuActionPrimary{background:linear-gradient(135deg,var(--emerald),#0bbf76);border-color:transparent;color:#032117}
-.menuActionPrimary svg{color:#032117}
-.menuActionPrimary:hover{color:#032117;filter:brightness(1.06)}
 .menuLive{margin-bottom:8px}
 .menuList{gap:2px}
 .menuList a{gap:12px;padding:11px 6px;font-size:16.5px;border-bottom:0;border-radius:14px}
@@ -789,12 +777,6 @@ html[data-theme="light"] .menuSearch{background:#fff;border-color:#a9dfc2;box-sh
 html[data-theme="light"] .menuSearch>svg{color:#047857}
 html[data-theme="light"] .menuSearch input{color:#0c1f18}
 html[data-theme="light"] .menuSearch input::placeholder{color:#7d968b}
-html[data-theme="light"] .menuAction{background:#fff;border-color:#dcebe2;color:#0c1f18}
-html[data-theme="light"] .menuAction svg{color:#047857}
-html[data-theme="light"] .menuAction:hover{border-color:#00a86b;color:#047857;background:#e7f7ee}
-html[data-theme="light"] .menuActionPrimary{background:linear-gradient(135deg,#059669,#65a30d);color:#fff;border-color:transparent}
-html[data-theme="light"] .menuActionPrimary svg{color:#fff}
-html[data-theme="light"] .menuActionPrimary:hover{color:#fff;background:linear-gradient(135deg,#059669,#65a30d)}
 html[data-theme="light"] .menuList a{border-bottom:0}
 html[data-theme="light"] .menuList a:hover{background:#e7f7ee}
 html[data-theme="light"] .menuIcon{background:#e7f7ee;border-color:#cfe5d8;color:#047857}

@@ -46,20 +46,6 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
   </form>
-  <div class="menuActions" aria-label="Quick actions">
-    <a class="menuAction menuActionPrimary" href="#boardSection">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-      <span>Sample</span>
-    </a>
-    <button class="menuAction" id="menuThemeBtn" type="button">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-      <span>Theme</span>
-    </button>
-    <button class="menuAction" id="menuSaveBtn" type="button">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-      <span>Save</span>
-    </button>
-  </div>
   <p class="menuLive"><span class="liveDot" aria-hidden="true"></span>Sample data only</p>
   <nav aria-label="Sections">
     <ul class="menuList">
@@ -271,16 +257,6 @@
     setMenu(false);
     document.getElementById("searchForm").requestSubmit();
     document.getElementById("boardSection").scrollIntoView({ behavior: "smooth" });
-  });
-  var menuTheme = document.getElementById("menuThemeBtn");
-  if (menuTheme) menuTheme.addEventListener("click", function () {
-    document.getElementById("themeBtn").click();
-  });
-  var menuSave = document.getElementById("menuSaveBtn");
-  if (menuSave) menuSave.addEventListener("click", function () {
-    document.getElementById("saveBoardBtn").click();
-    setMenu(false);
-    document.getElementById("saved").scrollIntoView({ behavior: "smooth" });
   });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && document.body.classList.contains("menuOpen")) setMenu(false);
