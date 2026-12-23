@@ -58,3 +58,11 @@ Server side only. The browser never sees the Mindcase key.
 - `IDEAS.md` concept options considered and rejected
 - `LESSONS.md` what to verify before launch
 - `screenshots/` mobile and desktop captures
+
+## Super upgrade, 2026-12-23
+- Calibrate the flag line against marked breakouts: precision, recall and F1 swept across every score on the board, best line applicable in one tap. Sample outcomes start ticked and stay labelled invented. Imported boards start unticked for the owner to mark real breakouts.
+- Creator median baselines: views divided by the median of that creator other posts here, or typical views on the row, with 1.5x, 3x, 10x and 25x classes and the baseline source named.
+- Hook leaderboard ranked by average score with save, share and reply rates per hook shape.
+- Swipe file download and copy plus whole board CSV with bands and outlier ratios.
+- Research checked 2026-12-23: outlier tool comparisons at whatblag.com/guides/find-outlier-videos-youtube, lulubanana.com/articles/best-youtube-outlier-finders and breakdowntheory.com/blog/best-youtube-outlier-tools. Lessons used: median baselines beat averages, published maths beats a mystery score, swipe files keep proven shapes, and ratio classes make outliers comparable. Mindcase is not connected, sample or imported rows only.
+- Tests 54 passing. Not deployed, not emailed.

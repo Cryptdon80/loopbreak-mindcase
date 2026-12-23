@@ -56,6 +56,7 @@
       <li><a href="#saved"><span class="menuWord">Saved</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
       <li><a href="#call"><span class="menuWord">Your call</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
       <li><a href="#backtest"><span class="menuWord">Formula</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#super"><span class="menuWord">Calibrate</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
       <li><a href="#cost"><span class="menuWord">Cost</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
       <li><a href="#real"><span class="menuWord">What's real</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
     </ul>
@@ -254,7 +255,47 @@
     <div id="backtestBody"></div>
   </section>
 
-  <section class="cost panel" id="cost" aria-labelledby="costTitle">
+  
+<section class="panel superPanel" id="super" aria-labelledby="superTitle">
+  <div class="sectionHead">
+    <div>
+      <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>Calibrate and keep</p>
+      <h2 id="superTitle">Calibrate the flag line. Keep the winners.</h2>
+      <p>Outlier tools hide their maths. Here the baseline is a creator median you can check, the flag line can be calibrated against posts that actually broke out, hook shapes are ranked on this board, and the top ten export as a swipe file or CSV. Mindcase is not connected, so this runs on the sample board or your imported CSV only, in this browser.</p>
+    </div>
+    <span class="pill pillSoft" id="superSource">Sample board</span>
+  </div>
+  <figure class="superWide"><img src="assets/thumbs/podcast-clips.jpg" alt="Podcast microphone in a recording studio" loading="lazy"><figcaption>Sample post preview. Borrow the shape, never the post.</figcaption></figure>
+  <div class="superGrid">
+    <article class="superCard">
+      <h3>Calibrate</h3>
+      <p class="fineprint" id="calibrateIntro">Mark the posts that actually broke out, then earn the flag line.</p>
+      <div id="calibrateMarks"></div>
+      <div id="calibrateOut" aria-live="polite"></div>
+      <button type="button" class="primaryBtn" id="applyCalibrateBtn">Apply best flag line</button>
+    </article>
+    <article class="superCard">
+      <h3>Creator median baselines</h3>
+      <div id="baselineOut" aria-live="polite"></div>
+    </article>
+    <article class="superCard">
+      <h3>Hook leaderboard</h3>
+      <div id="hookOut" aria-live="polite"></div>
+    </article>
+    <article class="superCard">
+      <h3>Swipe file and board CSV</h3>
+      <p class="fineprint">Top ten shapes with hook, numbers, outlier ratio and tags, ready for your notes. The CSV carries the whole board with bands and ratios.</p>
+      <div class="superBtns">
+        <button type="button" class="primaryBtn" id="swipeBtn">Download swipe file</button>
+        <button type="button" class="primaryBtn" id="boardCsvBtn">Download board CSV</button>
+        <button type="button" class="primaryBtn" id="swipeCopyBtn">Copy swipe file</button>
+      </div>
+      <p class="fineprint" id="superMsg" aria-live="polite"></p>
+    </article>
+  </div>
+</section>
+
+<section class="cost panel" id="cost" aria-labelledby="costTitle">
     <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>07 / Real users</p>
     <h2 id="costTitle">Built to survive real users</h2>
     <p>Mindcase is not connected in this build, and no API key has been used. This is the planned live route: one capped sweep of public posts per topic through Mindcase, cached for six hours, so a thousand people reading one board cost the same as one person building it. Connecting it is an owner step, with the key held on a server, never in browser code.</p>

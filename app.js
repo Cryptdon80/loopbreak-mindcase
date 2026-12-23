@@ -706,3 +706,80 @@ run(startNiche);
     byId.forEach((tile, id) => { const s = document.getElementById(id); if (s) spy.observe(s); });
   }
 })();
+
+/* Super upgrade wiring: calibrate, baselines, hooks, swipe file. */
+(function () {
+  let markedWinners = new Set();
+  let lastSignature = "";
+  function download(name, text, type) {
+    const blob = new Blob([text], { type });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  function defaultWinners() {
+    if (state.mode === "sample") {
+      return state.ranked.filter((p) => p.outcomeViews && p.views && p.outcomeViews / p.views >= 3).map((p) => p.id);
+    }
+    return [];
+  }
+  function renderSuper() {
+    if (!state.ranked.length) return;
+    const signature = state.mode + "|" + state.ranked.map((p) => p.id).join(",");
+    if (signature !== lastSignature) { lastSignature = signature; markedWinners = new Set(defaultWinners()); }
+    $("superSource").textContent = state.mode === "imported" ? "Your imported data" : "Sample board";
+    $("calibrateIntro").textContent = state.mode === "imported"
+      ? "Tick the imported posts that actually broke out after posting. Calibration sweeps every score and reports precision, recall and F1 per flag line."
+      : "Sample outcomes are invented, so the sample breakouts start ticked. Untick and retick to see the line move. This checks the maths, it is not live data.";
+    $("calibrateMarks").innerHTML = state.ranked.slice(0, 10).map((p) =>
+      '<label class="calMark"><input type="checkbox" data-winner="' + esc(p.id) + '"' + (markedWinners.has(p.id) ? " checked" : "") + "> "
+      + esc(p.caption) + " <b>" + p.score.total + "/100</b></label>").join("");
+    document.querySelectorAll("[data-winner]").forEach((box) => box.addEventListener("change", () => {
+      if (box.checked) markedWinners.add(box.dataset.winner); else markedWinners.delete(box.dataset.winner);
+      renderCalibrate();
+    }));
+    renderCalibrate();
+    const base = C.creatorBaselines(state.ranked);
+    $("baselineOut").innerHTML = "<p class=\"fineprint\">" + esc(base.note) + "</p>"
+      + base.rows.slice(0, 6).map((r) => "<p><b>" + (r.ratio ? r.ratio + "x" : "no baseline") + "</b> " + esc(r.outlierClass)
+        + " · " + esc(r.caption) + " <span class=\"fineprint\">(" + esc(r.creator) + ", " + C.formatCount(r.views)
+        + " views against " + (r.baseline ? C.formatCount(r.baseline) : "no") + " baseline, " + esc(r.baselineSource) + ")</span></p>").join("");
+    const hooks = C.hookLeaderboard(state.ranked);
+    $("hookOut").innerHTML = hooks.slice(0, 6).map((h) => "<p><b>" + esc(h.hookType) + "</b> · avg " + h.avgScore
+      + "/100 across " + h.posts + " post" + (h.posts === 1 ? "" : "s") + " · saves " + h.saveRatePct
+      + "%, shares " + h.shareRatePct + "%, replies " + h.replyRatePct + "%<br><span class=\"fineprint\">Top: "
+      + esc(h.topCaption) + "</span></p>").join("");
+  }
+  function renderCalibrate() {
+    const cal = C.calibrateThreshold(state.ranked, [...markedWinners], state.alertPrefs.threshold);
+    $("calibrateOut").innerHTML = "<p>" + esc(cal.verdict) + "</p>"
+      + (cal.best && cal.winners ? "<p class=\"fineprint\">Best line " + cal.best.threshold + ": flags " + cal.best.flagged
+        + ", catches " + cal.best.hits + " of " + cal.winners + " marked breakouts, precision " + cal.best.precision
+        + "%, recall " + cal.best.recall + "%, F1 " + cal.best.f1 + ". Your line is " + cal.currentThreshold + ".</p>" : "");
+    $("applyCalibrateBtn").disabled = !(cal.best && cal.winners);
+    $("applyCalibrateBtn").dataset.threshold = cal.best ? cal.best.threshold : "";
+  }
+  $("applyCalibrateBtn").addEventListener("click", (e) => {
+    const t = Number(e.currentTarget.dataset.threshold);
+    if (!t) return;
+    setFlagThreshold(t, "calibrate");
+    renderSuper();
+    toast("Flag line calibrated to " + t + ". Scores did not change.");
+  });
+  const label = () => state.mode === "imported" ? "your imported posts" : state.topic;
+  $("swipeBtn").addEventListener("click", () => {
+    download("loopbreak-swipe-file.md", C.swipeFileMarkdown(state.ranked, label()), "text/markdown");
+    $("superMsg").textContent = "Swipe file downloaded. Top ten shapes, numbers and ratios included.";
+  });
+  $("boardCsvBtn").addEventListener("click", () => {
+    download("loopbreak-board.csv", C.boardCsv(state.ranked), "text/csv");
+    $("superMsg").textContent = "Board CSV downloaded with scores, bands and outlier ratios.";
+  });
+  $("swipeCopyBtn").addEventListener("click", () => copyText(C.swipeFileMarkdown(state.ranked, label()), "Swipe file copied."));
+  const originalRenderBoard = renderBoard;
+  renderBoard = function () { originalRenderBoard(); renderSuper(); };
+  renderSuper();
+})();
+// Deep link: land on the super section when the link asks for it.
+if (location.hash === "#super") setTimeout(() => { const el = document.getElementById("super"); if (el) { document.documentElement.style.scrollBehavior = "auto"; window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 70); } }, 1200);
+

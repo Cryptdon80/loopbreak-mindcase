@@ -68,3 +68,8 @@ Why it fits DoN: clipping, TikTok, X and YouTube are his daily world, so launch 
 - https://www.producthunt.com/products/mindcase
 - https://www.instagram.com/reel/DhQizteuRdx/
 - Workspace queue: ~/workspace/hackathon-bot/QUEUE.md
+
+## Super upgrade research, 2026-12-23
+- Sources: https://whatblag.com/guides/find-outlier-videos-youtube/ , https://lulubanana.com/articles/best-youtube-outlier-finders/ , https://www.breakdowntheory.com/blog/best-youtube-outlier-tools
+- 1of10 sells outlier badges and swipe files, ViewStats pairs outliers with thumbnail research, vidIQ scores views and velocity against a channel baseline. Several tools do not publish a reproducible formula.
+- Gap Loopbreak takes: published weights, median creator baseline with source named, calibration against marked breakouts with precision and recall shown, and exports that carry the maths. Mindcase is not connected.

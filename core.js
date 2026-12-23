@@ -1120,6 +1120,129 @@ function sampleCsvTemplate() {
   ].join("\n");
 }
 
-const api = { PLATFORM_COST, PLATFORM_LABEL, SCORE_WEIGHTS, SCORE_SAFEGUARDS, SCORE_BANDS, FLAG_THRESHOLD, scoreBand, flagThresholdContext, validateFlagThreshold, normalizeFlagThreshold, bandCounts, flaggedSummary, smallCreatorPoints, CSV_REQUIRED_COLUMNS, CSV_OPTIONAL_COLUMNS, CSV_MAX_ROWS, clamp, formatCount, sourceLabel, scorePost, rankPosts, filterByTopic, normalizeNiche, nicheSlug, hashSeed, sampleBoardForNiche, boardForNiche, patternBrief, sweepCost, shareText, makeSavedBoard, upsertSavedBoard, removeSavedBoard, parseSavedBoards, normalizeAlertPrefs, parseAlertPrefs, alertMatches, backtestSample, sensitivityBacktest, parseCsvRows, parseCsvCount, normalizePlatform, platformLabel, classifyHook, parseImportedCsv, importedSummary, importedBrief, sampleCsvTemplate };
+
+/* Super upgrade: calibration, creator median baselines, hook
+   leaderboard, swipe file and board CSV. All computed from the board
+   already on screen, sample or imported. Mindcase is not connected. */
+function medianOf(values) {
+  const xs = (values || []).filter((x) => Number.isFinite(Number(x)) && Number(x) > 0)
+    .map(Number).sort((a, b) => a - b);
+  if (!xs.length) return 0;
+  const mid = Math.floor(xs.length / 2);
+  return xs.length % 2 ? xs[mid] : Math.round((xs[mid - 1] + xs[mid]) / 2);
+}
+function outlierClass(ratio) {
+  const r = Number(ratio) || 0;
+  if (r >= 25) return "exceptional breakout";
+  if (r >= 10) return "strong breakout";
+  if (r >= 3) return "viral outlier";
+  if (r >= 1.5) return "above average";
+  return "in line with baseline";
+}
+/* Baseline per post: median views of that creator other posts on this
+   board when there are at least two, else the typical views carried on
+   the row. Median, not average, so one hit cannot drag the baseline. */
+function creatorBaselines(ranked) {
+  const posts = (ranked || []).filter((p) => p && p.views > 0);
+  const byCreator = new Map();
+  posts.forEach((p) => {
+    const key = p.creator || "unknown creator";
+    if (!byCreator.has(key)) byCreator.set(key, []);
+    byCreator.get(key).push(p);
+  });
+  const rows = posts.map((p) => {
+    const others = (byCreator.get(p.creator || "unknown creator") || []).filter((x) => x.id !== p.id);
+    let baseline = 0, source = "no baseline on this board";
+    if (others.length >= 2) { baseline = medianOf(others.map((x) => x.views)); source = "median of " + others.length + " other posts by this creator here"; }
+    else if (Number(p.creatorTypicalViews) > 0) { baseline = Number(p.creatorTypicalViews); source = "typical views carried on the row"; }
+    const ratio = baseline ? Math.round((p.views / baseline) * 10) / 10 : 0;
+    return { id: p.id, caption: p.caption, creator: p.creator, views: p.views,
+      baseline, baselineSource: source, ratio, outlierClass: outlierClass(ratio),
+      score: p.score ? p.score.total : 0 };
+  }).sort((a, b) => b.ratio - a.ratio);
+  const creators = [...byCreator.entries()].map(([creator, list]) => ({
+    creator, posts: list.length, medianViews: medianOf(list.map((x) => x.views)),
+    breakouts: rows.filter((r) => r.creator === creator && r.ratio >= 3).length
+  })).sort((a, b) => b.breakouts - a.breakouts || b.posts - a.posts);
+  return { rows, creators,
+    note: "Ratio is views divided by the creator baseline. Classes: 1.5x above average, 3x viral outlier, 10x strong breakout, 25x exceptional. Sample or imported rows only, Mindcase is not connected." };
+}
+/* Calibrate the flag line against posts known to have broken out.
+   Sweeps every score on the board and reports precision, recall and
+   F1 at each line, so the best line is earned, not guessed. */
+function calibrateThreshold(ranked, winnerIds, currentThreshold) {
+  const posts = (ranked || []).filter((p) => p && p.score && Number.isFinite(p.score.total));
+  const winners = new Set(winnerIds || []);
+  const known = posts.filter((p) => winners.has(p.id));
+  const pct = (n, d2) => d2 ? Math.round((n / d2) * 1000) / 10 : 0;
+  const cuts = [...new Set([FLAG_THRESHOLD.min, ...posts.map((p) => p.score.total), FLAG_THRESHOLD.max])]
+    .filter((t) => t >= FLAG_THRESHOLD.min && t <= FLAG_THRESHOLD.max).sort((a, b) => a - b);
+  const rows = cuts.map((threshold) => {
+    const flagged = posts.filter((p) => p.score.total >= threshold);
+    const hits = flagged.filter((p) => winners.has(p.id)).length;
+    const precision = pct(hits, flagged.length);
+    const recall = pct(hits, known.length);
+    const f1 = precision + recall ? Math.round((2 * precision * recall / (precision + recall)) * 10) / 10 : 0;
+    return { threshold, flagged: flagged.length, hits, precision, recall, f1 };
+  });
+  const best = rows.slice().sort((a, b) => b.f1 - a.f1 || b.precision - a.precision || a.threshold - b.threshold)[0] || null;
+  const current = normalizeFlagThreshold(currentThreshold);
+  const currentRow = rows.filter((r) => r.threshold <= current).pop() || rows[0] || null;
+  return { total: posts.length, winners: known.length, rows, best,
+    currentThreshold: current, currentRow,
+    verdict: !known.length
+      ? "Mark at least one post that actually broke out, then calibration can earn a flag line."
+      : best && best.threshold === current
+        ? "Your flag line at " + current + " is already the best fit for the marked breakouts on this board."
+        : "Best fit line is " + (best ? best.threshold : current) + " for the marked breakouts. Apply it, or keep yours. Scores do not change either way." };
+}
+function hookLeaderboard(ranked) {
+  const posts = (ranked || []).filter((p) => p && p.views > 0);
+  const groups = new Map();
+  posts.forEach((p) => {
+    const key = p.hookType || classifyHook(p.caption || "");
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(p);
+  });
+  const rate = (list, key) => {
+    const views = list.reduce((s, p) => s + p.views, 0);
+    return views ? Math.round((list.reduce((s, p) => s + (p[key] || 0), 0) / views) * 1000) / 10 : 0;
+  };
+  return [...groups.entries()].map(([hookType, list]) => ({
+    hookType, posts: list.length,
+    avgScore: Math.round(list.reduce((s, p) => s + (p.score ? p.score.total : 0), 0) / list.length),
+    saveRatePct: rate(list, "saves"), shareRatePct: rate(list, "shares"), replyRatePct: rate(list, "comments"),
+    topCaption: list.slice().sort((a, b) => (b.score ? b.score.total : 0) - (a.score ? a.score.total : 0))[0].caption
+  })).sort((a, b) => b.avgScore - a.avgScore || b.posts - a.posts);
+}
+function boardCsv(ranked) {
+  const cell = (v) => { const s = String(v == null ? "" : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const base = creatorBaselines(ranked).rows;
+  const ratioById = Object.fromEntries(base.map((r) => [r.id, r]));
+  const rows = [["rank", "title", "creator", "platform", "score", "band", "views", "saves", "shares", "replies", "hook_type", "outlier_ratio", "outlier_class", "source"]];
+  (ranked || []).forEach((p, i) => rows.push([i + 1, p.caption, p.creator, platformLabel(p.platform),
+    p.score ? p.score.total : "", p.score ? scoreBand(p.score.total).label : "", p.views, p.saves, p.shares,
+    p.comments, p.hookType || "", ratioById[p.id] ? ratioById[p.id].ratio : "",
+    ratioById[p.id] ? ratioById[p.id].outlierClass : "", sourceLabel(p)]));
+  return rows.map((r) => r.map(cell).join(",")).join("\n") + "\n";
+}
+function swipeFileMarkdown(ranked, label) {
+  const top = (ranked || []).slice(0, 10);
+  const base = Object.fromEntries(creatorBaselines(ranked).rows.map((r) => [r.id, r]));
+  const lines = ["# Loopbreak swipe file: " + (label || "board"), "",
+    "Proven shapes to borrow, never posts to copy. Sample or imported rows only. Mindcase is not connected.", ""];
+  top.forEach((p, i) => {
+    const b = base[p.id];
+    lines.push("## " + (i + 1) + ". " + p.caption,
+      "- Creator: " + p.creator + " on " + platformLabel(p.platform) + ", score " + (p.score ? p.score.total : "?") + "/100",
+      "- Hook shape: " + (p.hookType || "unclassified") + (p.hook ? ", opened with \"" + p.hook + "\"" : ""),
+      "- Numbers: " + formatCount(p.views) + " views, " + formatCount(p.saves) + " saves, " + formatCount(p.shares) + " shares, " + formatCount(p.comments) + " replies",
+      b && b.ratio ? "- Outlier: " + b.ratio + "x baseline, " + b.outlierClass + " (" + b.baselineSource + ")" : "- Outlier: no baseline on this board",
+      (p.tags && p.tags.length ? "- Tags: " + p.tags.join(" ") : "- Tags: none carried"), "");
+  });
+  return lines.join("\n");
+}
+
+const api = { PLATFORM_COST, PLATFORM_LABEL, SCORE_WEIGHTS, SCORE_SAFEGUARDS, SCORE_BANDS, FLAG_THRESHOLD, scoreBand, flagThresholdContext, validateFlagThreshold, normalizeFlagThreshold, bandCounts, flaggedSummary, smallCreatorPoints, CSV_REQUIRED_COLUMNS, CSV_OPTIONAL_COLUMNS, CSV_MAX_ROWS, clamp, formatCount, sourceLabel, scorePost, rankPosts, filterByTopic, normalizeNiche, nicheSlug, hashSeed, sampleBoardForNiche, boardForNiche, patternBrief, sweepCost, shareText, makeSavedBoard, upsertSavedBoard, removeSavedBoard, parseSavedBoards, normalizeAlertPrefs, parseAlertPrefs, alertMatches, backtestSample, sensitivityBacktest, parseCsvRows, parseCsvCount, normalizePlatform, platformLabel, classifyHook, parseImportedCsv, importedSummary, importedBrief, sampleCsvTemplate, medianOf, outlierClass, creatorBaselines, calibrateThreshold, hookLeaderboard, boardCsv, swipeFileMarkdown };
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 if (typeof window !== "undefined") window.LoopbreakCore = api;
