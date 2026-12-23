@@ -19,3 +19,7 @@
 - White light mode is now the default, with a bare moon and sun toggle for dark mode. The site is straight scrolling with anchor chips, no hamburger.
 - Board cards now show a real local sample preview photo, a creator avatar photo, platform badge, and a fixed 64px score ring with the number and GOLD fully inside the circle.
 - Brief, saved boards, alerts, breakout call, backtest and share card also use the real preview photos. Photos are labelled sample previews, not the named creators or posts.
+
+## Hamburger restored, See sample
+- Small hamburger restored far right in the header, after the bare moon and sun toggle. Menu panel is about half the page wide, section words with small arrows, closes on link tap, backdrop tap and Escape. Duplicate anchor chips removed so the hamburger is the one nav.
+- The old Sample board pill is now a See sample button that jumps to the sample board. It was only a label saying the posts are demo data, not live. White mode and real preview images kept.

@@ -634,3 +634,40 @@ html[data-theme="light"] .floatPhoto{box-shadow:0 22px 48px rgba(12,60,42,.2)}
   .hero{padding-top:28px}
 }
 .postThumb{object-position:68% 50%}
+
+/* ---------- Restored hamburger, half page menu, See sample ---------- */
+.topActions{gap:8px}
+.seeSample{text-decoration:none;cursor:pointer}
+.seeSample:hover{border-color:var(--emerald2)}
+.menuBtn{width:38px;height:38px;border-radius:12px}
+.menuBtn svg{width:18px;height:18px}
+.siteMenu{width:clamp(212px,50vw,330px);padding:16px 18px calc(18px + env(safe-area-inset-bottom))}
+.menuList a{font-size:17px;padding:13px 4px}
+.menuList a svg{width:16px;height:16px}
+.menuWord{max-width:50vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-theme="light"] .menuBtn{color:#0c1f18;background:#fff;border-color:#cfe5d8}
+html[data-theme="light"] .menuBtn:hover{background:#e7f7ee;border-color:#00a86b}
+html[data-theme="light"] .menuBackdrop{background:rgba(12,31,24,.38)}
+html[data-theme="light"] .siteMenu{
+  background:radial-gradient(360px 260px at 110% -6%,rgba(0,190,120,.16) 0,transparent 60%),linear-gradient(180deg,#ffffff,#f4faf6 70%);
+  border-left-color:#a9dfc2;box-shadow:-24px 0 54px rgba(12,60,42,.22);color:#0c1f18;
+}
+html[data-theme="light"] .menuBrand svg{color:#047857}
+html[data-theme="light"] .menuClose{color:#0c1f18;background:#fff;border-color:#cfe5d8}
+html[data-theme="light"] .menuLive{color:#047857;background:#e7f7ee;border-color:#a9dfc2}
+html[data-theme="light"] .menuList a{border-bottom-color:#dcebe2;color:#0c1f18}
+html[data-theme="light"] .menuList a:hover{color:#047857}
+html[data-theme="light"] .menuList a svg{color:#7d968b}
+html[data-theme="light"] .menuList a:hover svg{color:#047857}
+html[data-theme="light"] .menuFine{color:#6b857a}
+@media(max-width:430px){
+  .topActions{gap:6px}
+  .seeSample{font-size:10px;padding:5px 8px}
+  .themeBtn{width:36px;height:36px}
+  .menuBtn{width:36px;height:36px}
+}
+@media(max-width:360px){
+  .brand{font-size:16px;gap:7px}
+  .brandMark{width:32px;height:32px}
+  .seeSample{padding:5px 7px;letter-spacing:.04em}
+}

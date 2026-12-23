@@ -172,3 +172,18 @@ test("saved, alert and backtest UI is local and sample labelled, with no sending
   assert.ok(!app.includes("fetch("), "app must not send anything");
   assert.ok(!app.includes("sendBeacon"), "app must not send anything");
 });
+
+test("hamburger menu restored far right with arrows, See sample explains itself", () => {
+  const root = path.join(__dirname, "..");
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
+  assert.ok(html.includes('id="menuBtn"'), "hamburger button missing");
+  assert.ok(html.indexOf('id="menuBtn"') > html.indexOf('id="themeBtn"'), "hamburger must sit far right, after theme toggle");
+  assert.ok(html.includes('id="siteMenu"'));
+  assert.ok((html.match(/menuWord/g) || []).length >= 7, "menu needs section words");
+  assert.ok(css.includes("clamp(212px,50vw,330px)"), "menu panel must be about half page");
+  assert.ok(html.includes(">See sample<"), "pill renamed to See sample");
+  assert.ok(html.includes('href="#boardSection"'), "See sample must jump to the sample board");
+  assert.ok(!html.includes("anchorNav"), "duplicate anchor chips removed, hamburger is the nav");
+  assert.ok(html.includes('data-theme="light"'), "white mode stays default");
+});

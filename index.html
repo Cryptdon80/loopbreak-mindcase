@@ -17,17 +17,45 @@
     <span>Loopbreak</span>
   </a>
   <div class="topActions">
-    <span class="pill" id="modePill">Sample board</span>
+    <a class="pill seeSample" id="modePill" href="#boardSection" title="See the sample board. Demo posts only, not live data.">See sample</a>
     <button class="themeBtn" id="themeBtn" type="button" aria-label="Switch to dark mode" aria-pressed="false">
       <svg class="iconMoon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
       <svg class="iconSun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </button>
+    <button class="menuBtn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="siteMenu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
   </div>
 </header>
 
-<nav class="anchorNav" aria-label="Sections">
-  <a href="#boardSection">Board</a><a href="#brief">Brief</a><a href="#saved">Saved</a><a href="#call">Your call</a><a href="#backtest">Backtest</a><a href="#cost">Cost</a>
-</nav>
+<div class="menuBackdrop" id="menuBackdrop" hidden></div>
+<aside class="siteMenu" id="siteMenu" aria-label="Menu" aria-hidden="true">
+  <div class="menuHead">
+    <span class="menuBrand">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 1 2.3 5.6M4 12H2m2 0 2-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8v4l3 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      Loopbreak
+    </span>
+    <button class="menuClose" id="menuClose" type="button" aria-label="Close menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <p class="menuLive"><span class="liveDot" aria-hidden="true"></span>Sample data only</p>
+  <nav aria-label="Sections">
+    <ul class="menuList">
+      <li><a href="#top"><span class="menuDot" aria-hidden="true"></span><span class="menuWord">Home</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#boardSection"><span class="menuDot" aria-hidden="true"></span><span class="menuWord">Board</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#brief"><span class="menuDot" aria-hidden="true"></span><span class="menuWord">Brief</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#saved"><span class="menuDot" aria-hidden="true"></span><span class="menuWord">Saved</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#call"><span class="menuDot" aria-hidden="true"></span><span class="menuWord">Your call</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#backtest"><span class="menuDot" aria-hidden="true"></span><span class="menuWord">Backtest</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#cost"><span class="menuDot" aria-hidden="true"></span><span class="menuWord">Cost</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+    </ul>
+  </nav>
+  <a class="menuCta" href="#boardSection">See sample board
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </a>
+  <p class="menuFine">Demo posts only. Live boards will use public post data.</p>
+</aside>
 
 <main id="top">
   <section class="hero">
@@ -191,6 +219,33 @@
   apply(document.documentElement.dataset.theme === "dark" ? "dark" : "light", false);
   btn.addEventListener("click", function () {
     apply(document.documentElement.dataset.theme === "light" ? "dark" : "light", true);
+  });
+})();
+(function () {
+  var menuBtn = document.getElementById("menuBtn");
+  var menu = document.getElementById("siteMenu");
+  var backdrop = document.getElementById("menuBackdrop");
+  var closeBtn = document.getElementById("menuClose");
+  if (!menuBtn || !menu || !backdrop) return;
+  function setMenu(open) {
+    document.body.classList.toggle("menuOpen", open);
+    menuBtn.setAttribute("aria-expanded", String(open));
+    menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    menu.setAttribute("aria-hidden", String(!open));
+    backdrop.hidden = !open;
+    if (open && closeBtn) closeBtn.focus();
+    if (!open) menuBtn.focus();
+  }
+  menuBtn.addEventListener("click", function () {
+    setMenu(!document.body.classList.contains("menuOpen"));
+  });
+  if (closeBtn) closeBtn.addEventListener("click", function () { setMenu(false); });
+  backdrop.addEventListener("click", function () { setMenu(false); });
+  menu.querySelectorAll("a").forEach(function (a) {
+    a.addEventListener("click", function () { setMenu(false); });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && document.body.classList.contains("menuOpen")) setMenu(false);
   });
 })();
 </script>
