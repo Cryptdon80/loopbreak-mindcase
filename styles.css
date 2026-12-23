@@ -1089,3 +1089,13 @@ html[data-theme="light"] .proof{background:#fff;border-color:#dcebe2;box-shadow:
 html[data-theme="light"] .proofCard{background:#f8fcf9;border-color:#dcebe2}
 html[data-theme="light"] .proofCard ul,html[data-theme="light"] .proofCheck{color:#47665a}
 html[data-theme="light"] .proofCard strong,html[data-theme="light"] .proofCheck strong{color:#0c1f18}
+
+/* Hamburger becomes an X while the menu is open. The icon follows
+   aria-expanded, so every close path reverts it to hamburger lines.
+   The top bar lifts above the backdrop and drawer so the X stays
+   visible and tappable, and the drawer content starts below it. */
+.menuBtn .iconClose{display:none}
+.menuBtn[aria-expanded="true"] .iconMenu{display:none}
+.menuBtn[aria-expanded="true"] .iconClose{display:block}
+body.menuOpen .topbar{z-index:90}
+.siteMenu{padding-top:78px}
