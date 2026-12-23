@@ -2,7 +2,7 @@
 
 Find the posts the feed buried.
 
-Loopbreak is a free, no login tool for Break the Feed by Mindcase. Type a niche and it ranks small public posts by saves, shares and replies per view, plus how far each post beat its own creator's typical post and how fresh it is. Views alone never raise the score. The top buried posts become one plain brief for your next post, and you can make a breakout call on a post and share the card.
+Loopbreak is a free, no login tool for Break the Feed by Mindcase. Type a niche and it ranks small public posts by saves, shares and replies per view, plus how far each post beat its own creator's typical post and how fresh it is. Views alone never raise the score. The top buried posts become one plain brief for your next post, and you can make a breakout call on a post and share the card. In this prototype each niche builds its own deterministic sample board, so different niches rank different sample posts and produce different briefs. You can also save boards and set a local alert threshold on the device, and check a clearly labelled sample backtest built on invented sample outcomes.
 
 ## Status, stated plainly
 
@@ -50,7 +50,7 @@ Server side only. The browser never sees the Mindcase key.
 - `index.html` product shell
 - `styles.css` mobile first design, modern SVG icons, no icon font
 - `core.js` pure scoring, ranking, brief and cost logic
-- `app.js` sample board, interactions, share card canvas
+- `app.js` sample boards per niche, saved boards and local alerts in localStorage, sample backtest rendering, share card canvas
 - `tests/core.test.js` unit tests, including the no em dash rule
 - `RESEARCH.md` rules, rubric read, winners and similar products
 - `IDEAS.md` concept options considered and rejected

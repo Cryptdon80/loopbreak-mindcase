@@ -21,7 +21,23 @@ const SAMPLE = [
   { id:"s12", niche:"clipping", platform:"tiktok", creator:"@megaclips", followers:2400000, caption:"Generic motivation clip with huge reach and thin saves.", hook:"Generic motivation", hookType:"Motivation", views:1900000, likes:88000, comments:1200, shares:2100, saves:3400, creatorTypicalViews:1750000, postedAt:now-20*H, tags:["#motivation"], bestWindow:"12:00 to 14:00 WAT" }
 ];
 
-const state = { topic: "clipping", platform: "all", ranked: [], brief: null, callId: localStorage.getItem("loopbreak.call") || "" };
+/* Invented sample outcomes for the sample backtest, as a multiple of the
+   starting views. Not live results and not a prediction. */
+const SAMPLE_OUTCOME_MULTIPLIERS = { s1: 3.8, s2: 2.4, s3: 3.3, s4: 1.3, s5: 4.1, s6: 1.8, s7: 3.6, s8: 2.1, s9: 3.2, s10: 1.2, s11: 2.7, s12: 1.1 };
+SAMPLE.forEach((post) => { post.sample = true; post.outcomeViews = Math.round(post.views * (SAMPLE_OUTCOME_MULTIPLIERS[post.id] || 1)); });
+
+const SAVED_KEY = "loopbreak.savedBoards.v1";
+const ALERT_KEY = "loopbreak.alertPrefs.v1";
+function loadCallSnapshot() {
+  try { return JSON.parse(localStorage.getItem("loopbreak.callPost") || "null"); } catch { return null; }
+}
+const state = {
+  topic: "clipping", platform: "all", ranked: [], brief: null, backtest: null,
+  callId: localStorage.getItem("loopbreak.call") || "",
+  callPost: loadCallSnapshot(),
+  savedBoards: C.parseSavedBoards(localStorage.getItem(SAVED_KEY)),
+  alertPrefs: C.parseAlertPrefs(localStorage.getItem(ALERT_KEY))
+};
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 
@@ -46,12 +62,12 @@ function whyLine(p) {
 
 function renderBoard() {
   const filtered = state.platform === "all" ? state.ranked : state.ranked.filter((p) => p.platform === state.platform);
-  $("boardSub").textContent = `Sample board for "${state.topic}". Ranked by saves, shares and replies per view, plus outlier and freshness.`;
+  $("boardSub").textContent = `Sample board for "${state.topic}", built for this niche. Ranked by saves, shares and replies per view, plus outlier and freshness. Views alone score zero.`;
   $("board").innerHTML = filtered.length ? filtered.map((p, i) => `
     <article class="card${i === 0 ? " top" : ""}">
       <div class="score"><div><b>${p.score.total}</b><br><span>gold score</span></div></div>
       <div>
-        <div class="meta"><span class="tag">${esc(p.score.label)}</span><span>${esc(C.PLATFORM_LABEL[p.platform])}</span><span>${esc(p.creator)}</span><span>${C.formatCount(p.followers)} followers</span><span>${p.score.ageHours}h old</span></div>
+        <div class="meta"><span class="tag">${esc(p.score.label)}</span><span class="sampleTag">Sample</span><span>${esc(C.PLATFORM_LABEL[p.platform])}</span><span>${esc(p.creator)}</span><span>${C.formatCount(p.followers)} followers</span><span>${p.score.ageHours}h old</span></div>
         <h3>${esc(p.caption)}</h3>
         <div class="meta"><span>Hook: ${esc(p.hook)}</span><span>${esc((p.tags || []).join(" "))}</span></div>
         <div class="metrics">
@@ -86,7 +102,11 @@ function renderBrief() {
     <div class="briefGrid">${b.ideas.map((idea, i) => `<article><strong>Move ${i + 1}</strong><p>${esc(idea)}</p></article>`).join("")}</div>`;
 }
 
-function currentCall() { return state.ranked.find((p) => p.id === state.callId) || SAMPLE.map((p) => ({ ...p, score: C.scorePost(p) })).find((p) => p.id === state.callId); }
+function currentCall() {
+  return state.ranked.find((p) => p.id === state.callId)
+    || (state.callPost && state.callPost.id === state.callId ? state.callPost : null)
+    || SAMPLE.map((p) => ({ ...p, score: C.scorePost(p) })).find((p) => p.id === state.callId);
+}
 
 function renderCall() {
   const p = currentCall();
@@ -97,7 +117,10 @@ function renderCall() {
 
 function makeCall(id) {
   state.callId = id;
+  const picked = state.ranked.find((p) => p.id === id);
+  state.callPost = picked ? { id: picked.id, caption: picked.caption, platform: picked.platform, views: picked.views, saves: picked.saves, shares: picked.shares, score: picked.score } : null;
   localStorage.setItem("loopbreak.call", id);
+  localStorage.setItem("loopbreak.callPost", JSON.stringify(state.callPost));
   renderBoard(); renderCall(); toast("Breakout call saved.");
 }
 
@@ -141,6 +164,70 @@ function wrap(x, text, left, top, maxWidth, lineHeight) {
   if (line) x.fillText(line, left, y);
 }
 
+function renderSaved() {
+  const list = state.savedBoards;
+  $("savedList").innerHTML = list.length ? list.map((b) => `
+    <article class="savedItem">
+      <div>
+        <strong>${esc(b.topic)}</strong> <span class="sampleTag">Sample board</span>
+        <p class="fineprint">Saved ${esc(new Date(b.savedAt).toLocaleString())} on this device. Top gold score ${b.topScore}/100. ${esc(b.topCaption || "")}</p>
+      </div>
+      <div class="cardActions">
+        <button type="button" class="ghostBtn" data-load-board="${esc(b.topic)}">Load</button>
+        <button type="button" class="ghostBtn" data-delete-board="${esc(b.id)}">Delete</button>
+      </div>
+    </article>`).join("")
+    : `<p class="fineprint">No saved boards yet. Save this board and it will be listed here, on this device only.</p>`;
+  document.querySelectorAll("[data-load-board]").forEach((btn) => btn.addEventListener("click", () => {
+    $("topicInput").value = btn.dataset.loadBoard;
+    run(btn.dataset.loadBoard);
+    document.getElementById("boardTitle").scrollIntoView({ behavior: "smooth" });
+  }));
+  document.querySelectorAll("[data-delete-board]").forEach((btn) => btn.addEventListener("click", () => {
+    state.savedBoards = C.removeSavedBoard(state.savedBoards, btn.dataset.deleteBoard);
+    localStorage.setItem(SAVED_KEY, JSON.stringify(state.savedBoards));
+    renderSaved();
+    toast("Saved board deleted from this device.");
+  }));
+}
+
+function renderAlerts() {
+  const prefs = state.alertPrefs;
+  $("alertEnabled").checked = prefs.enabled;
+  $("alertThreshold").value = prefs.threshold;
+  $("alertThresholdOut").textContent = prefs.threshold;
+  const matches = C.alertMatches(state.ranked, prefs);
+  $("alertStatus").textContent = prefs.enabled
+    ? "Local alerts on, threshold " + prefs.threshold + ". Stored on this device only. No email, push or message is sent."
+    : "Local alerts off. Stored on this device only. No email, push or message is sent.";
+  $("alertMatches").innerHTML = prefs.enabled
+    ? (matches.length
+      ? `<p class="alertHit">Local alert check for "${esc(state.topic)}": ${matches.length} sample post${matches.length === 1 ? "" : "s"} at or above ${prefs.threshold}. Nothing was sent.</p>`
+        + matches.slice(0, 3).map((p) => `<p class="fineprint">${p.score.total}/100, ${esc(p.caption)}</p>`).join("")
+      : `<p class="fineprint">Local alert check for "${esc(state.topic)}": no sample posts at or above ${prefs.threshold} on this board. Nothing was sent.</p>`)
+    : "";
+}
+
+function renderBacktest() {
+  const bt = state.backtest;
+  if (!bt || !bt.total) { $("backtestBody").innerHTML = `<p class="fineprint">No sample outcomes for this board yet.</p>`; return; }
+  const flaggedRows = bt.rows.filter((r) => r.flagged);
+  $("backtestBody").innerHTML = `
+    <div class="statGrid">
+      <article><strong>${bt.flagged} of ${bt.total}</strong><span>sample posts flagged at ${bt.threshold}+</span></article>
+      <article><strong>${bt.flaggedHitRate}%</strong><span>of flagged sample posts at least tripled</span></article>
+      <article><strong>${bt.overallHitRate}%</strong><span>of all sample posts at least tripled</span></article>
+      <article><strong>${bt.viewsOnlyHitRate}%</strong><span>hit rate picking the same count by views alone</span></article>
+    </div>
+    <p class="fineprint">Sample backtest on invented outcomes for "${esc(state.topic)}". It caught ${bt.flaggedHits} of ${bt.hits} sample breakouts (${bt.recall}% recall). This checks the scoring shape on made up history. It is not live data and not a prediction.</p>
+    <div class="backtestRows">${flaggedRows.map((r) => `
+      <article class="backtestRow">
+        <span class="tag">${r.score}/100</span>
+        <span>${esc(r.caption)}</span>
+        <span class="fineprint">${C.formatCount(r.views)} to ${C.formatCount(r.outcomeViews)} sample views, ${r.multiplier}x, ${r.hit ? "hit" : "miss"}</span>
+      </article>`).join("")}</div>`;
+}
+
 function renderCost() {
   const cost = C.sweepCost();
   $("costBody").innerHTML = `
@@ -150,10 +237,11 @@ function renderCost() {
 }
 
 function run(topic) {
-  state.topic = String(topic || "clipping").trim() || "clipping";
-  state.ranked = C.rankPosts(C.filterByTopic(SAMPLE, state.topic));
+  state.topic = C.normalizeNiche(topic) || "clipping";
+  state.ranked = C.rankPosts(C.boardForNiche(state.topic, SAMPLE, now));
   state.brief = C.patternBrief(state.ranked, state.topic);
-  renderChips(); renderBoard(); renderBrief(); renderCall();
+  state.backtest = C.backtestSample(state.ranked, now);
+  renderChips(); renderBoard(); renderBrief(); renderSaved(); renderAlerts(); renderCall(); renderBacktest();
 }
 
 $("searchForm").addEventListener("submit", (e) => { e.preventDefault(); run($("topicInput").value); toast("Board rebuilt for " + state.topic + "."); });
@@ -165,5 +253,22 @@ $("copyBriefBtn").addEventListener("click", () => {
 $("copyShareBtn").addEventListener("click", () => { const p = currentCall() || state.ranked[0]; if (p) copyText(C.shareText(p, state.topic), "Share text copied."); });
 $("shareCardBtn").addEventListener("click", downloadCard);
 
+$("saveBoardBtn").addEventListener("click", () => {
+  const board = C.makeSavedBoard(state.topic, state.ranked, state.brief, Date.now());
+  state.savedBoards = C.upsertSavedBoard(state.savedBoards, board);
+  localStorage.setItem(SAVED_KEY, JSON.stringify(state.savedBoards));
+  renderSaved();
+  toast("Board saved on this device.");
+});
+$("alertThreshold").addEventListener("input", (e) => { $("alertThresholdOut").textContent = e.target.value; });
+$("saveAlertBtn").addEventListener("click", () => {
+  state.alertPrefs = C.normalizeAlertPrefs({ enabled: $("alertEnabled").checked, threshold: Number($("alertThreshold").value) });
+  localStorage.setItem(ALERT_KEY, JSON.stringify(state.alertPrefs));
+  renderAlerts();
+  toast("Alert preference saved on this device. Nothing was sent.");
+});
+
 renderCost();
-run("clipping");
+const startNiche = C.normalizeNiche(new URLSearchParams(location.search).get("niche")) || "clipping";
+$("topicInput").value = startNiche;
+run(startNiche);

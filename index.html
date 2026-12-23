@@ -27,7 +27,7 @@
       <button type="submit">Break it</button>
     </form>
     <div class="chips" id="chips" aria-label="Popular niches"></div>
-    <p class="fineprint">No login. No card. Sample data in this prototype, labelled as sample. Live boards will use public post data only.</p>
+    <p class="fineprint">No login. No card. Sample data in this prototype, labelled as sample. Each niche builds its own sample board, so try two niches and compare. Live boards will use public post data only.</p>
   </section>
 
   <section class="stats" aria-label="How the score works">
@@ -66,6 +66,38 @@
     <div id="briefBody"></div>
   </section>
 
+  <section class="saved" id="saved" aria-labelledby="savedTitle">
+    <div class="sectionHead">
+      <div>
+        <h2 id="savedTitle">Saved boards and alerts</h2>
+        <p>Save a board to reopen it later, and set a score threshold for local alerts. Both live in this browser on this device only. Nothing is emailed, pushed or messaged to anyone.</p>
+      </div>
+      <button class="primaryBtn iconBtn" id="saveBoardBtn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        Save this board
+      </button>
+    </div>
+    <div id="savedList" class="savedList"></div>
+    <div class="alertBox">
+      <h3>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20a2.2 2.2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Local alert preference
+      </h3>
+      <label class="toggleRow">
+        <input type="checkbox" id="alertEnabled">
+        <span>Show local alerts on this device when a sample post clears my threshold</span>
+      </label>
+      <label class="thresholdRow" for="alertThreshold">
+        <span>Gold score threshold</span>
+        <input type="range" id="alertThreshold" min="30" max="95" step="1" value="70">
+        <output id="alertThresholdOut" for="alertThreshold">70</output>
+      </label>
+      <button class="ghostBtn" id="saveAlertBtn" type="button">Save alert preference</button>
+      <p class="fineprint" id="alertStatus">Stored on this device only. No email, push or message is sent.</p>
+      <div id="alertMatches"></div>
+    </div>
+  </section>
+
   <section class="call" aria-labelledby="callTitle">
     <h2 id="callTitle">Make a breakout call</h2>
     <p>Pick one buried post you believe breaks out in seven days. Share the card, come back, and see if you read the feed better than the feed read itself.</p>
@@ -75,6 +107,17 @@
       <button class="ghostBtn" id="copyShareBtn" type="button">Copy share text</button>
     </div>
     <p class="fineprint" id="callStatus">No call yet. Tap “Call it” on any post above.</p>
+  </section>
+
+  <section class="backtest" id="backtest" aria-labelledby="backtestTitle">
+    <div class="sectionHead">
+      <div>
+        <h2 id="backtestTitle">Sample backtest</h2>
+        <p>How the score would have done on this niche's sample posts, using invented sample outcomes seven days later. Sample backtest only: not live data, not a prediction, and no promise about any real post.</p>
+      </div>
+      <span class="pill pillSoft">Sample, not live</span>
+    </div>
+    <div id="backtestBody"></div>
   </section>
 
   <section class="cost" aria-labelledby="costTitle">

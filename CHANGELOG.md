@@ -7,3 +7,10 @@
 - Built mobile first static prototype with sample data labelled in product: niche search, topic chips, platform filter, ranked board, next post brief, breakout call saved on device, share text copy, share card PNG download, Mindcase sweep cost table.
 - Added pure core logic in core.js and unit tests covering ranking, view inflation resistance, topic filter, brief, cost, formatting, no em dash and honest status copy.
 - No deployment, no submission, no API key, no spending, no KYC.
+
+## 2026-12-23, review fix
+
+- Niche input now actually changes results: unknown niches no longer fall back to every sample post. Each niche builds a deterministic sample board (curated sample posts for known niches, seeded sample posts to fill), so different niches rank different posts and produce different briefs. Sample labelling stays on the board and on every card.
+- Saved boards and alerts: save the current board, list, load and delete saved boards, and set an alert on/off preference plus gold score threshold. All stored in localStorage on the device only, with a local on screen alert check. No email, push or message is sent.
+- Sample backtest section using invented sample outcomes, labelled sample and not a prediction, with flagged hit rate, overall hit rate, recall and a views only comparison. Views alone still score zero.
+- Tests grew from 9 to 15, covering per niche boards and briefs, determinism, saved board storage shapes, local only alerts, backtest maths and no sending in the app.
