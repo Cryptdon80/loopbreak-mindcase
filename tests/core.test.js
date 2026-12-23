@@ -187,3 +187,114 @@ test("hamburger menu restored far right with arrows, See sample explains itself"
   assert.ok(!html.includes("anchorNav"), "duplicate anchor chips removed, hamburger is the nav");
   assert.ok(html.includes('data-theme="light"'), "white mode stays default");
 });
+
+test("score breakdown traces weights, inputs and contribution per post", () => {
+  const s = C.scorePost({ ...buried, sample: true, sourceKind: "curated-sample" }, NOW);
+  const b = s.breakdown;
+  assert.equal(b.total, s.total);
+  assert.deepEqual(b.components.map((c) => c.key), ["effort", "outlier", "velocity", "smallCreator"]);
+  assert.deepEqual(b.components.map((c) => c.maxPoints), [42, 26, 18, 10]);
+  const pointsSum = b.components.reduce((sum, c) => sum + c.points, 0);
+  assert.ok(Math.abs(pointsSum - b.rawTotal) <= 0.25, "points " + pointsSum + " vs raw " + b.rawTotal);
+  assert.equal(s.total, Math.round(Math.min(100, Math.max(0, b.rawTotal))));
+  for (const c of b.components) {
+    assert.ok(c.points >= 0 && c.points <= c.maxPoints, c.key + " points out of range");
+    assert.ok(c.weight.length > 5 && c.formula.length > 5, c.key + " needs a weight rule and formula");
+    assert.ok(Object.values(c.inputs).every((v) => Number.isFinite(v)), c.key + " inputs must be real numbers");
+  }
+  const effort = b.components[0];
+  assert.equal(effort.inputs.views, buried.views);
+  assert.equal(effort.inputs.saves, buried.saves);
+  assert.ok(effort.weight.includes("Saves x3") && effort.weight.includes("shares x2.5") && effort.weight.includes("views x0"));
+  assert.equal(b.components[1].inputs.creatorTypicalViews, buried.creatorTypicalViews);
+  assert.equal(b.components[1].inputs.outlier, 4);
+  assert.equal(b.components[3].inputs.followers, buried.followers);
+  assert.equal(b.components[3].points, 10, "18K followers earns the full small creator bonus");
+  assert.deepEqual(C.SCORE_WEIGHTS.effort, { maxPoints: 42, saves: 3, shares: 2.5, comments: 2, likes: 0.4, views: 0, rateMultiplier: 175 });
+  assert.ok(b.formula.includes("Views weight x0"));
+});
+
+test("effort signal contributions add back up to the effort points", () => {
+  const b = C.scorePost(buried, NOW).breakdown;
+  assert.deepEqual(b.effortSignals.map((x) => [x.key, x.weight]), [["saves", 3], ["shares", 2.5], ["comments", 2], ["likes", 0.4]]);
+  for (const sig of b.effortSignals) {
+    assert.equal(sig.count, buried[sig.key]);
+    assert.equal(sig.weighted, Math.round(sig.count * sig.weight * 10) / 10);
+  }
+  const shared = b.effortSignals.reduce((sum, x) => sum + x.points, 0);
+  assert.ok(Math.abs(shared - b.components[0].points) <= 0.25, "signal points " + shared + " vs effort " + b.components[0].points);
+  assert.ok(b.effortSignals[0].points > b.effortSignals[3].points, "saves must outweigh likes");
+});
+
+test("breakdown caps and empty inputs stay traceable, never NaN", () => {
+  const capped = C.scorePost({ ...buried, saves: 90000, shares: 50000, comments: 30000, likes: 90000 }, NOW);
+  assert.equal(capped.breakdown.components[0].points, 42, "effort points cap at the stated max");
+  assert.ok(capped.total <= 100);
+  const empty = C.scorePost({ id: "z", views: 0, postedAt: NOW }, NOW);
+  assert.ok(Number.isFinite(empty.total));
+  assert.ok(empty.breakdown.components.every((c) => Number.isFinite(c.points)));
+  assert.equal(empty.breakdown.effortSignals.reduce((sum, x) => sum + x.points, 0), 0);
+});
+
+test("every board post carries a sample source label in its breakdown", () => {
+  const generated = C.rankPosts(C.boardForNiche("skincare", [], NOW), NOW);
+  assert.ok(generated.every((p) => p.sourceKind === "generated-sample"));
+  assert.ok(generated.every((p) => p.score.breakdown.source.sample === true));
+  assert.ok(generated.every((p) => p.score.breakdown.source.label === "Sample data: generated sample post for this niche"));
+  const mixed = C.rankPosts(C.boardForNiche("clipping", [buried], NOW), NOW);
+  const curated = mixed.find((p) => p.id === "a");
+  assert.equal(curated.sourceKind, "curated-sample");
+  assert.equal(curated.score.breakdown.source.label, "Sample data: curated sample post");
+  assert.equal(C.sourceLabel({ sample: true }), "Sample data");
+  assert.equal(C.sourceLabel({}), "Post data provided to the scorer");
+});
+
+test("breakdown UI renders from core data and white hamburger is kept", () => {
+  const root = path.join(__dirname, "..");
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+  const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
+  assert.ok(app.includes("scoreTrace(p, i === 0)"), "every card gets a breakdown, top card open");
+  assert.ok(app.includes("Score breakdown"));
+  assert.ok(app.includes("b.source.label"), "source label comes from core, not retyped copy");
+  assert.ok(app.includes("b.components.map"), "weights and points render from the breakdown");
+  assert.ok(app.includes("not live platform data"));
+  assert.ok(css.includes(".scoreTrace{grid-column:1/-1"), "breakdown spans the full card width");
+  assert.ok(html.includes('data-theme="light"'), "white mode stays default");
+  assert.ok(html.indexOf('id="menuBtn"') > html.indexOf('id="themeBtn"'), "hamburger stays far right");
+  assert.ok(css.includes('html[data-theme="light"] .menuBtn{color:#0c1f18;background:#fff'), "hamburger stays white in light mode");
+  assert.ok(css.includes("linear-gradient(180deg,#ffffff,#f4faf6 70%)"), "menu panel stays white in light mode");
+});
+
+test("card photo is a wide top banner and the score badge does not overlap it", () => {
+  const root = path.join(__dirname, "..");
+  const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+  const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
+  const thumb = app.slice(app.indexOf('class="thumbWrap"'), app.indexOf('class="cardBody"'));
+  assert.ok(!thumb.includes("scoreRing"), "score badge must not sit on the card photo");
+  assert.ok(app.includes('class="cardTopRow"') && app.includes("scoreRingInline"), "score badge sits inline beside the creator row");
+  assert.ok(css.includes(".thumbWrap{grid-column:1/-1;min-height:0;aspect-ratio:16/8"), "card photo is a wide banner, not a slim tall crop");
+  assert.ok(css.includes(".card.top .thumbWrap{aspect-ratio:21/7"), "top card gets a wider banner crop");
+  assert.ok(css.includes(".scoreRingInline{\n  position:relative;left:auto;bottom:auto"), "score badge is in flow, never overlaid");
+});
+
+test("menu is a clean icon list with search and actions on top, Loopbreak branding only", () => {
+  const root = path.join(__dirname, "..");
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
+  const menu = html.slice(html.indexOf('id="siteMenu"'), html.indexOf("</aside>"));
+  assert.ok(menu.indexOf('id="menuSearchForm"') > -1, "menu needs niche search");
+  assert.ok(menu.indexOf('class="menuActions"') > menu.indexOf('id="menuSearchForm"'), "actions sit under search, both on top");
+  assert.ok(menu.indexOf('class="menuActions"') < menu.indexOf('class="menuList"'), "search and actions come before the list");
+  assert.equal((menu.match(/class="menuIcon"/g) || []).length, 7, "every section gets a modern icon on the left");
+  assert.equal((menu.match(/class="menuWord"/g) || []).length, 7);
+  assert.ok(!menu.includes("menuDot"), "old dot list is gone");
+  assert.ok(!menu.includes("menuCta"), "bottom call to action replaced by top actions");
+  for (const id of ["menuThemeBtn", "menuSaveBtn"]) assert.ok(menu.includes('id="' + id + '"'), id + " action missing");
+  assert.ok(html.includes('document.getElementById("searchForm").requestSubmit()'), "menu search runs the real board search");
+  assert.ok(menu.includes("Loopbreak"), "own branding stays");
+  assert.ok(!/seesaw/i.test(html + css), "no copied branding anywhere");
+  assert.ok(css.includes(".menuIcon{"), "icon tile styling present");
+  assert.ok(css.includes('html[data-theme="light"] .menuSearch{background:#fff'), "menu search stays white in light mode");
+  assert.ok(css.includes("clamp(212px,50vw,330px)"), "menu stays about half page");
+});

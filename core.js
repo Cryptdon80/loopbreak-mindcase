@@ -20,6 +20,28 @@ const PLATFORM_LABEL = {
 
 function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
 
+function round1(n) { return Math.round(n * 10) / 10; }
+
+/* Single source of truth for the score weights. scorePost reads these, the
+   per post breakdown shows these, and the tests pin these, so the number on
+   a card can always be traced back to the exact weights that produced it. */
+const SCORE_WEIGHTS = {
+  effort: { maxPoints: 42, saves: 3, shares: 2.5, comments: 2, likes: 0.4, views: 0, rateMultiplier: 175 },
+  outlier: { maxPoints: 26, logMultiplier: 9, base: 8 },
+  velocity: { maxPoints: 18, logMultiplier: 13 },
+  smallCreator: { maxPoints: 10, under50k: 10, under250k: 5 }
+};
+
+/* Where a post's numbers came from, in plain words for the card. Every post
+   in this prototype is sample data, and the label says which kind, so a
+   score is never mistaken for a live measurement. */
+function sourceLabel(post) {
+  if (post && post.sourceKind === "curated-sample") return "Sample data: curated sample post";
+  if (post && post.sourceKind === "generated-sample") return "Sample data: generated sample post for this niche";
+  if (post && post.sample) return "Sample data";
+  return "Post data provided to the scorer";
+}
+
 function formatCount(n) {
   if (!Number.isFinite(n)) return "0";
   if (n >= 1000000) return (n / 1000000).toFixed(n >= 10000000 ? 0 : 1).replace(/\.0$/, "") + "M";
@@ -34,34 +56,90 @@ function formatCount(n) {
    Views alone never raise the score. That is the whole point. */
 function scorePost(post, nowMs) {
   const now = nowMs || Date.now();
+  const W = SCORE_WEIGHTS;
   const views = Math.max(1, post.views || 0);
   const saves = post.saves || 0;
   const shares = post.shares || 0;
   const comments = post.comments || 0;
   const likes = post.likes || 0;
+  const followers = post.followers || 0;
 
-  const effortRate = (saves * 3 + shares * 2.5 + comments * 2 + likes * 0.4) / views;
-  const effortScore = clamp(effortRate * 175, 0, 42);
+  const effortSignals = [
+    { key: "saves", label: "Saves", count: saves, weight: W.effort.saves },
+    { key: "shares", label: "Shares", count: shares, weight: W.effort.shares },
+    { key: "comments", label: "Replies", count: comments, weight: W.effort.comments },
+    { key: "likes", label: "Likes", count: likes, weight: W.effort.likes }
+  ].map((s) => ({ ...s, weighted: round1(s.count * s.weight) }));
+  const weightedEffort = effortSignals.reduce((sum, s) => sum + s.count * s.weight, 0);
+  const effortRate = weightedEffort / views;
+  const effortScore = clamp(effortRate * W.effort.rateMultiplier, 0, W.effort.maxPoints);
+  /* Share the capped effort points back across the signals in proportion to
+     their weighted counts, so each signal shows its own contribution and
+     the shares still add up to the effort points on the card. */
+  effortSignals.forEach((s) => {
+    s.points = weightedEffort > 0 ? round1(effortScore * (s.count * s.weight) / weightedEffort) : 0;
+  });
 
   const typical = Math.max(1, post.creatorTypicalViews || views);
   const outlier = views / typical;
-  const outlierScore = clamp(Math.log2(Math.max(0.25, outlier)) * 9 + 8, 0, 26);
+  const outlierScore = clamp(Math.log2(Math.max(0.25, outlier)) * W.outlier.logMultiplier + W.outlier.base, 0, W.outlier.maxPoints);
 
   const ageHours = Math.max(0.5, (now - (post.postedAt || now)) / 3600000);
   const velocity = (saves + shares + comments) / ageHours;
-  const velocityScore = clamp(Math.log10(velocity + 1) * 13, 0, 18);
+  const velocityScore = clamp(Math.log10(velocity + 1) * W.velocity.logMultiplier, 0, W.velocity.maxPoints);
 
-  const smallCreatorBonus = (post.followers || 0) > 0 && post.followers < 50000 ? 10
-    : (post.followers || 0) < 250000 ? 5 : 0;
+  const smallCreatorBonus = followers > 0 && followers < 50000 ? W.smallCreator.under50k
+    : followers < 250000 ? W.smallCreator.under250k : 0;
 
-  const total = Math.round(clamp(effortScore + outlierScore + velocityScore + smallCreatorBonus, 0, 100));
+  const rawTotal = effortScore + outlierScore + velocityScore + smallCreatorBonus;
+  const total = Math.round(clamp(rawTotal, 0, 100));
+
+  /* Traceability: every component carries its weight rule, the exact inputs
+     read from this post, its formula and the points it contributed. Points
+     are shown to one decimal and add up to rawTotal; the card total is that
+     sum rounded and capped at 100. */
+  const breakdown = {
+    source: { sample: post.sample === true, kind: post.sourceKind || (post.sample ? "sample" : "provided"), label: sourceLabel(post) },
+    formula: "Effort (max 42) + Outlier (max 26) + Velocity (max 18) + Small creator (max 10), rounded, capped at 100. Views weight x0: views only divide the effort rate, they never add points.",
+    rawTotal: round1(rawTotal),
+    total,
+    effortSignals,
+    components: [
+      {
+        key: "effort", label: "Effort signals", maxPoints: W.effort.maxPoints, points: round1(effortScore),
+        weight: "Saves x3, shares x2.5, replies x2, likes x0.4, views x0",
+        formula: "Weighted effort per view x175, capped at 42",
+        inputs: { views, saves, shares, comments, likes, weightedEffort: round1(weightedEffort), effortRatePct: round1(effortRate * 100) }
+      },
+      {
+        key: "outlier", label: "Outlier vs creator", maxPoints: W.outlier.maxPoints, points: round1(outlierScore),
+        weight: "log2(views / creator typical views) x9 + 8",
+        formula: "Beating your own typical post counts, raw reach does not",
+        inputs: { views, creatorTypicalViews: typical, outlier: round1(outlier) }
+      },
+      {
+        key: "velocity", label: "Velocity", maxPoints: W.velocity.maxPoints, points: round1(velocityScore),
+        weight: "log10(effort actions per hour + 1) x13",
+        formula: "Saves + shares + replies, divided by age in hours",
+        inputs: { saves, shares, comments, ageHours: round1(ageHours), velocityPerHour: round1(velocity) }
+      },
+      {
+        key: "smallCreator", label: "Small creator", maxPoints: W.smallCreator.maxPoints, points: round1(smallCreatorBonus),
+        weight: "Under 50K followers = 10, under 250K = 5, else 0",
+        formula: "Small accounts get the benefit of the doubt",
+        inputs: { followers }
+      }
+    ]
+  };
+
   return {
     total,
     effortRate: Math.round(effortRate * 1000) / 10,
     outlier: Math.round(outlier * 10) / 10,
     velocityPerHour: Math.round(velocity * 10) / 10,
     ageHours: Math.round(ageHours),
-    label: total >= 78 ? "Buried gold" : total >= 62 ? "Heating up" : total >= 45 ? "Worth a look" : "Feed filler"
+    label: total >= 78 ? "Buried gold" : total >= 62 ? "Heating up" : total >= 45 ? "Worth a look" : "Feed filler",
+    breakdown
   };
 }
 
@@ -165,6 +243,7 @@ function sampleBoardForNiche(topic, nowMs, count) {
     posts.push({
       id: "sample-" + slug + "-" + (i + 1),
       sample: true,
+      sourceKind: "generated-sample",
       niche,
       platform: platforms[Math.floor(rng() * platforms.length)],
       creator: "@" + slug.slice(0, 18) + suffixes[Math.floor(rng() * suffixes.length)],
@@ -191,7 +270,7 @@ function boardForNiche(topic, curatedPosts, nowMs, count) {
   const total = count || 10;
   const curated = (curatedPosts || []).filter(
     (p) => normalizeNiche(p.niche).toLowerCase() === niche.toLowerCase()
-  ).map((p) => ({ ...p, sample: true }));
+  ).map((p) => ({ ...p, sample: true, sourceKind: p.sourceKind || "curated-sample" }));
   if (curated.length >= total) return curated.slice(0, total);
   return curated.concat(sampleBoardForNiche(niche, nowMs, total - curated.length));
 }
@@ -363,6 +442,6 @@ function backtestSample(posts, nowMs, threshold) {
   };
 }
 
-const api = { PLATFORM_COST, PLATFORM_LABEL, clamp, formatCount, scorePost, rankPosts, filterByTopic, normalizeNiche, nicheSlug, hashSeed, sampleBoardForNiche, boardForNiche, patternBrief, sweepCost, shareText, makeSavedBoard, upsertSavedBoard, removeSavedBoard, parseSavedBoards, normalizeAlertPrefs, parseAlertPrefs, alertMatches, backtestSample };
+const api = { PLATFORM_COST, PLATFORM_LABEL, SCORE_WEIGHTS, clamp, formatCount, sourceLabel, scorePost, rankPosts, filterByTopic, normalizeNiche, nicheSlug, hashSeed, sampleBoardForNiche, boardForNiche, patternBrief, sweepCost, shareText, makeSavedBoard, upsertSavedBoard, removeSavedBoard, parseSavedBoards, normalizeAlertPrefs, parseAlertPrefs, alertMatches, backtestSample };
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 if (typeof window !== "undefined") window.LoopbreakCore = api;

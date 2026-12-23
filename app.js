@@ -24,7 +24,7 @@ const SAMPLE = [
 /* Invented sample outcomes for the sample backtest, as a multiple of the
    starting views. Not live results and not a prediction. */
 const SAMPLE_OUTCOME_MULTIPLIERS = { s1: 3.8, s2: 2.4, s3: 3.3, s4: 1.3, s5: 4.1, s6: 1.8, s7: 3.6, s8: 2.1, s9: 3.2, s10: 1.2, s11: 2.7, s12: 1.1 };
-SAMPLE.forEach((post) => { post.sample = true; post.outcomeViews = Math.round(post.views * (SAMPLE_OUTCOME_MULTIPLIERS[post.id] || 1)); });
+SAMPLE.forEach((post) => { post.sample = true; post.sourceKind = "curated-sample"; post.outcomeViews = Math.round(post.views * (SAMPLE_OUTCOME_MULTIPLIERS[post.id] || 1)); });
 
 const SAVED_KEY = "loopbreak.savedBoards.v1";
 const ALERT_KEY = "loopbreak.alertPrefs.v1";
@@ -79,7 +79,7 @@ function scoreRing(post) {
   const total = Math.max(0, Math.min(100, post.score.total));
   const c = 2 * Math.PI * 26;
   const off = (c * (1 - total / 100)).toFixed(1);
-  return `<div class="scoreRing" role="img" aria-label="Gold score ${total} out of 100">
+  return `<div class="scoreRing scoreRingInline" role="img" aria-label="Gold score ${total} out of 100">
     <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ringTrack" cx="32" cy="32" r="26"/><circle class="ringValue" cx="32" cy="32" r="26" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off}"/></svg>
     <span class="scoreNum">${total}</span><span class="scoreWord">Gold</span>
   </div>`;
@@ -104,14 +104,56 @@ function whyLine(p) {
   return `${C.formatCount(p.views)} views, but ${C.formatCount(p.saves)} saves and ${C.formatCount(p.shares)} shares. Effort rate ${s.effortRate}% and ${s.outlier}x this creator's typical post. The feed priced it like filler. People treated it like a keeper.`;
 }
 
+/* Score traceability per post: the exact weights, the exact inputs read
+   from this post, and the points each part contributed, plus where the
+   numbers came from. Rendered from score.breakdown in core.js, never
+   retyped here, so the explanation cannot drift from the maths. */
+const exact = (n) => Number(n || 0).toLocaleString("en-US");
+function traceInputs(component) {
+  const i = component.inputs;
+  if (component.key === "effort") return `Weighted effort ${exact(i.weightedEffort)} across ${exact(i.views)} views = ${i.effortRatePct}% effort rate`;
+  if (component.key === "outlier") return `${exact(i.views)} views vs ${exact(i.creatorTypicalViews)} typical = ${i.outlier}x`;
+  if (component.key === "velocity") return `${exact(i.saves + i.shares + i.comments)} effort actions in ${i.ageHours}h = ${i.velocityPerHour} per hour`;
+  return `${exact(i.followers)} followers`;
+}
+function scoreTrace(p, open) {
+  const b = p.score.breakdown || C.scorePost(p, now).breakdown;
+  const rows = b.components.map((c) => `
+    <div class="traceRow">
+      <div class="traceMain">
+        <div class="traceHead"><strong>${esc(c.label)}</strong><span class="traceWeight">${esc(c.weight)}</span></div>
+        <p class="traceInputs">${esc(traceInputs(c))}. ${esc(c.formula)}.</p>
+        ${c.key === "effort" ? `<ul class="traceSignals">${b.effortSignals.map((s) => `<li><span>${esc(s.label)} ${exact(s.count)} x${s.weight} = ${exact(s.weighted)}</span><b>+${s.points} pts</b></li>`).join("")}</ul>` : ""}
+        <span class="traceBar" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, c.maxPoints ? (c.points / c.maxPoints) * 100 : 0)).toFixed(1)}%"></i></span>
+      </div>
+      <div class="tracePoints"><b>+${c.points}</b><span>of ${c.maxPoints} max</span></div>
+    </div>`).join("");
+  return `
+  <details class="scoreTrace"${open ? " open" : ""}>
+    <summary>
+      <span>Why ${b.total}? Score breakdown</span>
+      <span class="sampleTag">Sample source</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </summary>
+    <div class="traceBody">
+      <p class="traceSource"><strong>Source:</strong> ${esc(b.source.label)}. Every input below is that sample post's own numbers, not live platform data.</p>
+      ${rows}
+      <p class="traceTotal">Components add to ${b.rawTotal}, rounded to <b>${b.total}/100</b>. ${esc(b.formula)}</p>
+    </div>
+  </details>`;
+}
+
 function renderBoard() {
   const filtered = state.platform === "all" ? state.ranked : state.ranked.filter((p) => p.platform === state.platform);
-  $("boardSub").textContent = `Sample board for "${state.topic}", built for this niche. Ranked by saves, shares and replies per view, plus outlier and freshness. Views alone score zero.`;
+  $("boardSub").textContent = `Sample board for "${state.topic}", built for this niche. Ranked by saves, shares and replies per view, plus outlier and freshness. Views alone score zero. Open the score breakdown on any post to trace its weights, inputs, points and sample source.`;
   $("board").innerHTML = filtered.length ? filtered.map((p, i) => `
     <article class="card${i === 0 ? " top" : ""}">
-      <div class="thumbWrap">${thumbImg(p, "postThumb", i === 0)}<span class="thumbPlatform">${esc(C.PLATFORM_LABEL[p.platform])}</span>${scoreRing(p)}</div>
+      <div class="thumbWrap">${thumbImg(p, "postThumb", i === 0)}<span class="thumbPlatform">${esc(C.PLATFORM_LABEL[p.platform])}</span></div>
       <div class="cardBody">
-        <div class="creatorRow">${avatarImg(p, "creatorAvatar")}<span class="creatorName">${esc(p.creator)}</span><span>${C.formatCount(p.followers)} followers</span><span>${p.score.ageHours}h old</span></div>
+        <div class="cardTopRow">
+          <div class="creatorRow">${avatarImg(p, "creatorAvatar")}<span class="creatorName">${esc(p.creator)}</span><span>${C.formatCount(p.followers)} followers</span><span>${p.score.ageHours}h old</span></div>
+          ${scoreRing(p)}
+        </div>
         <div class="meta"><span class="tag">${esc(p.score.label)}</span><span class="sampleTag">Sample preview</span></div>
         <h3>${esc(p.caption)}</h3>
         <div class="meta"><span>Hook: ${esc(p.hook)}</span><span>${esc((p.tags || []).join(" "))}</span></div>
@@ -128,6 +170,7 @@ function renderBoard() {
           <button type="button" class="ghostBtn" data-copy="${p.id}">Copy share text</button>
         </div>
       </div>
+      ${scoreTrace(p, i === 0)}
     </article>`).join("")
     : `<p class="fineprint">No sample posts on that platform for this topic yet. Try all platforms.</p>`;
   document.querySelectorAll("[data-call]").forEach((b) => b.addEventListener("click", () => makeCall(b.dataset.call)));

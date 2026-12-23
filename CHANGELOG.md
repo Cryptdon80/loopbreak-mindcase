@@ -23,3 +23,11 @@
 ## Hamburger restored, See sample
 - Small hamburger restored far right in the header, after the bare moon and sun toggle. Menu panel is about half the page wide, section words with small arrows, closes on link tap, backdrop tap and Escape. Duplicate anchor chips removed so the hamburger is the one nav.
 - The old Sample board pill is now a See sample button that jumps to the sample board. It was only a label saying the posts are demo data, not live. White mode and real preview images kept.
+
+## Score breakdown traceability, card banner
+
+- Every board post now shows a "Why N? Score breakdown" panel (top card open by default, the rest one tap away). It lists each component with its weight rule, the exact inputs read from that post, the formula and the points contributed: Effort (max 42, saves x3, shares x2.5, replies x2, likes x0.4, views x0, with each signal's own point share), Outlier vs creator (max 26), Velocity (max 18) and Small creator (max 10). Components add to the raw total, rounded to the card score. Weights live once in core.js as SCORE_WEIGHTS and the panel renders from score.breakdown, so the explanation cannot drift from the maths. Totals are unchanged.
+- Each breakdown names its source: curated sample post or generated sample post for this niche, with a Sample source tag on the panel. Sample labelling stays on the board and every card.
+- Card photos are now a wide top banner crop (16/8, top card 21/7 on wider screens) instead of the slim tall side crop. The score badge moved off the photo into the creator row, so nothing overlaps the image but the platform tag.
+- White mode and the white hamburger menu are kept. The menu is now a clean list: niche search and quick actions (Sample, Theme, Save) on top, then section rows with a modern icon on the left, the word, and a chevron. Loopbreak branding only. Menu search runs the real board search and jumps to the board.
+- Tests grew to 23, pinning breakdown maths, signal point shares, caps, source labels, banner crop, badge placement, the white hamburger and the clean menu list.
