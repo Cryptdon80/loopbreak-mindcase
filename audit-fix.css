@@ -1,0 +1,10 @@
+/* Master audit fix 2026-12-23. Local only, not deployed. */
+html,body{overflow-x:clip!important;max-width:100%}
+img,video{max-width:100%}
+header{max-width:100vw}
+@media(min-width:1024px){body{padding-left:0!important}header{position:sticky!important;left:auto;width:auto;height:auto;flex-direction:row!important;align-items:center!important}}
+
+
+header .brandMark{background:#052e22!important;color:#a3e635!important;border-radius:10px!important;padding:7px!important;display:grid!important;place-content:center}
+header .brandMark svg{width:22px!important;height:22px!important}
+
