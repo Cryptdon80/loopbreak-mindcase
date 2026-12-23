@@ -50,49 +50,217 @@ function formatCount(n) {
   return String(Math.round(n));
 }
 
+/* Formula hardening. The weights above say what counts. These safeguards
+   say how much the scorer trusts the numbers it was handed, so a post
+   cannot buy a top score with a tiny view count, impossible signal
+   counts, likes alone, a future date, a made up typical, an old viral
+   spike, or copy pasted duplicate rows. Every safeguard that fires is
+   named in breakdown.safeguards with the reason, in plain words. */
+const SCORE_SAFEGUARDS = {
+  confidencePriorViews: 500,
+  likesMaxPoints: 6,
+  ageFloorHours: 2,
+  velocityDecayStartHours: 72,
+  velocityDecayHalfLifeHours: 168,
+  typicalConfidencePriorViews: 1000,
+  maxCount: 1000000000000,
+  uniformSignalMin: 20,
+  uniformSignalFactor: 0.6,
+  integrityExcessMultiple: 3,
+  integrityFloor: 0.3
+};
+
+/* One count, cleaned. Negative, NaN, Infinity and unreadable values
+   become 0 and are flagged, never trusted. Huge values are capped so
+   one absurd field cannot swamp the maths. */
+function safeCount(value, key, label, safeguards) {
+  if (value == null || value === "") return 0;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0) {
+    safeguards.push({ key: "invalid-" + key, label: "Invalid " + label + " ignored", detail: label + " was negative, NaN, Infinity or unreadable, so it counted as 0 instead of being trusted." });
+    return 0;
+  }
+  if (n > SCORE_SAFEGUARDS.maxCount) {
+    safeguards.push({ key: "capped-" + key, label: label + " capped", detail: label + " was above the sanity cap of " + SCORE_SAFEGUARDS.maxCount + " and was capped there." });
+    return SCORE_SAFEGUARDS.maxCount;
+  }
+  return n;
+}
+
+/* Small creator bonus without cliffs. The old rule dropped 5 points at
+   exactly 50K followers and 5 more at 250K, so one follower could move
+   the score. Now the bonus slides: 10 under 40K, down to 5 at 60K,
+   flat 5 to 200K, then down to 0 at 300K. Unknown followers earn 0. */
+function smallCreatorPoints(followers) {
+  const f = Number.isFinite(followers) ? followers : 0;
+  if (f <= 0) return 0;
+  if (f < 40000) return 10;
+  if (f < 60000) return 10 - 5 * (f - 40000) / 20000;
+  if (f <= 200000) return 5;
+  if (f < 300000) return 5 * (1 - (f - 200000) / 100000);
+  return 0;
+}
+
+function scaleOption(options, group, key) {
+  const raw = options && options[group] ? Number(options[group][key]) : NaN;
+  return Number.isFinite(raw) ? clamp(raw, 0, 2) : 1;
+}
+
 /* Buried Gold score, 0 to 100.
    The feed ranks by views. People rank by what they save, share and reply to.
    A post is "buried gold" when those effort signals are high for its view
    count, when it beats its own creator's typical post, and while it is fresh.
-   Views alone never raise the score. That is the whole point. */
-function scorePost(post, nowMs) {
-  const now = nowMs || Date.now();
+   Views alone never raise the score. That is the whole point.
+   Options exist for the sensitivity backtest only: componentScale and
+   effortWeightScale perturb the weights, duplicateCount comes from
+   rankPosts when identical rows repeat. Normal scoring passes none. */
+function scorePost(post, nowMs, options) {
+  const safePost = post && typeof post === "object" ? post : {};
+  const now = Number.isFinite(Number(nowMs)) && Number(nowMs) > 0 ? Number(nowMs) : Date.now();
   const W = SCORE_WEIGHTS;
-  const views = Math.max(1, post.views || 0);
-  const saves = post.saves || 0;
-  const shares = post.shares || 0;
-  const comments = post.comments || 0;
-  const likes = post.likes || 0;
-  const followers = post.followers || 0;
+  const G = SCORE_SAFEGUARDS;
+  const safeguards = [];
+
+  const viewsRaw = safeCount(safePost.views, "views", "Views", safeguards);
+  const views = Math.max(1, viewsRaw);
+  if (viewsRaw < 1) safeguards.push({ key: "no-views", label: "No usable views", detail: "Views were zero or missing, so the effort rate used a floor of 1 view and the confidence shrink kept the score near the floor." });
+  const rawCounts = {
+    saves: safeCount(safePost.saves, "saves", "Saves", safeguards),
+    shares: safeCount(safePost.shares, "shares", "Shares", safeguards),
+    comments: safeCount(safePost.comments, "comments", "Replies", safeguards),
+    likes: safeCount(safePost.likes, "likes", "Likes", safeguards)
+  };
+  const followers = safeCount(safePost.followers, "followers", "Followers", safeguards);
+
+  /* A signal cannot honestly exceed the views it came from in the same
+     window. Counts above views are clamped to views and flagged, and
+     when the biggest signal is more than 3x views the whole effort and
+     velocity read is shrunk, because the numbers do not describe one
+     post in one window. */
+  const clampedNames = [];
+  const counts = {};
+  for (const key of Object.keys(rawCounts)) {
+    counts[key] = Math.min(rawCounts[key], views);
+    if (rawCounts[key] > views) clampedNames.push(key);
+  }
+  if (clampedNames.length) {
+    safeguards.push({ key: "signal-clamped", label: "Signals clamped to views", detail: clampedNames.join(", ") + " exceeded views, so each was clamped to the view count before scoring. A rate above 100% is treated as mismatched data, not as gold." });
+  }
+  const maxRawSignal = Math.max(rawCounts.saves, rawCounts.shares, rawCounts.comments, rawCounts.likes);
+  let integrityFactor = 1;
+  if (maxRawSignal > G.integrityExcessMultiple * views) {
+    integrityFactor = Math.max(G.integrityFloor, Math.sqrt(G.integrityExcessMultiple * views / maxRawSignal));
+    safeguards.push({ key: "integrity-shrink", label: "Impossible signal shrink", detail: "The largest signal was more than " + G.integrityExcessMultiple + "x views, so effort and velocity were multiplied by " + round1(integrityFactor * 100) + "% until the numbers describe one window." });
+  }
+
+  /* Minimum views confidence shrink, the same idea as a Bayesian prior:
+     a rate from 10 views is a rumour, a rate from 40,000 views is
+     evidence. Factor is views / (views + 500), so 500 views earns half
+     trust, 5,000 earns about 91%, and normal board posts barely move. */
+  const confidence = views / (views + G.confidencePriorViews);
+  if (confidence < 0.9) {
+    safeguards.push({ key: "low-view-confidence", label: "Low view confidence shrink", detail: "Only " + Math.round(views) + " views, so effort and velocity were multiplied by " + round1(confidence * 100) + "% (views / (views + " + G.confidencePriorViews + ")). Tiny posts must earn more views before a high rate is trusted." });
+  }
+
+  /* Bot like uniformity: saves, shares and replies landing on the same
+     number at real volume is not how people behave. Exact or near
+     identical counts at 20 or more shrink effort and velocity. */
+  const coreCounts = [counts.saves, counts.shares, counts.comments];
+  let uniformFactor = 1;
+  if (Math.min(...coreCounts) >= G.uniformSignalMin && Math.max(...coreCounts) <= Math.min(...coreCounts) * 1.02) {
+    uniformFactor = G.uniformSignalFactor;
+    safeguards.push({ key: "uniform-signals", label: "Identical signal shrink", detail: "Saves, shares and replies were identical or near identical at volume, which reads as bot like, so effort and velocity were multiplied by " + Math.round(uniformFactor * 100) + "%." });
+  }
+
+  /* Duplicate rows, counted by rankPosts across the board. One post
+     pasted five times is one signal, not five, so each copy is shrunk
+     by 1 / sqrt(copies). */
+  const duplicateCount = Math.max(1, Math.round(Number(options && options.duplicateCount) || 1));
+  const duplicateFactor = duplicateCount > 1 ? 1 / Math.sqrt(duplicateCount) : 1;
+  if (duplicateCount > 1) {
+    safeguards.push({ key: "duplicate-rows", label: "Duplicate row shrink", detail: duplicateCount + " rows on this board carry identical signal numbers, so each copy had effort and velocity multiplied by " + round1(duplicateFactor * 100) + "%." });
+  }
+  const trustFactor = confidence * uniformFactor * duplicateFactor * integrityFactor;
 
   const effortSignals = [
-    { key: "saves", label: "Saves", count: saves, weight: W.effort.saves },
-    { key: "shares", label: "Shares", count: shares, weight: W.effort.shares },
-    { key: "comments", label: "Replies", count: comments, weight: W.effort.comments },
-    { key: "likes", label: "Likes", count: likes, weight: W.effort.likes }
+    { key: "saves", label: "Saves", count: counts.saves, weight: W.effort.saves },
+    { key: "shares", label: "Shares", count: counts.shares, weight: W.effort.shares },
+    { key: "comments", label: "Replies", count: counts.comments, weight: W.effort.comments },
+    { key: "likes", label: "Likes", count: counts.likes, weight: W.effort.likes }
   ].map((s) => ({ ...s, weighted: round1(s.count * s.weight) }));
   const weightedEffort = effortSignals.reduce((sum, s) => sum + s.count * s.weight, 0);
   const effortRate = weightedEffort / views;
-  const effortScore = clamp(effortRate * W.effort.rateMultiplier, 0, W.effort.maxPoints);
-  /* Share the capped effort points back across the signals in proportion to
-     their weighted counts, so each signal shows its own contribution and
-     the shares still add up to the effort points on the card. */
-  effortSignals.forEach((s) => {
-    s.points = weightedEffort > 0 ? round1(effortScore * (s.count * s.weight) / weightedEffort) : 0;
+  /* Likes are the cheapest signal and the easiest to buy, so likes can
+     add at most 6 of the 42 effort points on their own. A likes only
+     post can no longer max the effort part. Saves, shares and replies
+     still carry the rest, exactly as weighted. */
+  const rawSignalPoints = effortSignals.map((s) => {
+    const scaledWeight = s.weight * scaleOption(options, "effortWeightScale", s.key);
+    const raw = (s.count * scaledWeight / views) * W.effort.rateMultiplier;
+    return s.key === "likes" ? Math.min(raw, G.likesMaxPoints) : raw;
+  });
+  const likesRawPoints = (counts.likes * W.effort.likes * scaleOption(options, "effortWeightScale", "likes") / views) * W.effort.rateMultiplier;
+  if (likesRawPoints > G.likesMaxPoints) {
+    safeguards.push({ key: "likes-cap", label: "Likes contribution capped", detail: "Likes alone would have added " + round1(likesRawPoints) + " effort points, capped at " + G.likesMaxPoints + ". Likes support a score, they cannot carry one." });
+  }
+  const effortScale = scaleOption(options, "componentScale", "effort");
+  const effortScore = Math.min(W.effort.maxPoints, rawSignalPoints.reduce((a, b) => a + b, 0)) * trustFactor * effortScale;
+  /* Share the effort points back across the signals in proportion to
+     their capped raw points, so each signal shows its own contribution
+     and the shares still add up to the effort points on the card. */
+  const rawPointsTotal = rawSignalPoints.reduce((a, b) => a + b, 0);
+  effortSignals.forEach((s, i) => {
+    s.points = rawPointsTotal > 0 ? round1(effortScore * rawSignalPoints[i] / rawPointsTotal) : 0;
   });
 
-  const typical = Math.max(1, post.creatorTypicalViews || views);
+  /* Outlier trust: beating a typical of 1 view proves nothing. Points
+     above the neutral 8 are shrunk by typical / (typical + 1000), so a
+     real creator average earns the bonus and a made up tiny typical
+     does not. Zero or missing typical stays neutral, never guessed. */
+  const typicalRaw = safeCount(safePost.creatorTypicalViews, "typical", "Creator typical views", safeguards);
+  const typicalKnown = typicalRaw > 0;
+  const typical = typicalKnown ? typicalRaw : views;
+  if (!typicalKnown) {
+    safeguards.push({ key: "typical-unknown", label: "Typical views unknown", detail: "No creator typical views were provided, so the outlier part scored neutral instead of guessing a creator average." });
+  }
   const outlier = views / typical;
-  const outlierScore = clamp(Math.log2(Math.max(0.25, outlier)) * W.outlier.logMultiplier + W.outlier.base, 0, W.outlier.maxPoints);
+  const rawOutlierScore = clamp(Math.log2(Math.max(0.25, outlier)) * W.outlier.logMultiplier + W.outlier.base, 0, W.outlier.maxPoints);
+  const typicalConfidence = typicalKnown ? typical / (typical + G.typicalConfidencePriorViews) : 0;
+  const outlierScore = (rawOutlierScore > W.outlier.base
+    ? W.outlier.base + (rawOutlierScore - W.outlier.base) * typicalConfidence
+    : rawOutlierScore) * scaleOption(options, "componentScale", "outlier");
+  if (typicalKnown && rawOutlierScore > W.outlier.base && typicalConfidence < 0.9) {
+    safeguards.push({ key: "typical-confidence", label: "Typical views confidence shrink", detail: "Creator typical views of " + Math.round(typical) + " are too small to prove an outlier, so outlier points above neutral were multiplied by " + round1(typicalConfidence * 100) + "%." });
+  }
 
-  const ageHours = Math.max(0.5, (now - (post.postedAt || now)) / 3600000);
-  const velocity = (saves + shares + comments) / ageHours;
-  const velocityScore = clamp(Math.log10(velocity + 1) * W.velocity.logMultiplier, 0, W.velocity.maxPoints);
+  /* Age floor and decay. A future or unreadable date cannot mint
+     velocity: age is floored at 2 hours. After 72 hours velocity points
+     halve every 7 days, so an old viral post keeps its effort score
+     but stops claiming to be fresh. */
+  const postedAt = Number(safePost.postedAt);
+  let rawAgeHours;
+  if (!Number.isFinite(postedAt) || postedAt <= 0) {
+    rawAgeHours = 24;
+    safeguards.push({ key: "invalid-date", label: "Post date unreadable", detail: "The post date was missing or unreadable, so freshness used a neutral 24 hours instead of guessing." });
+  } else {
+    rawAgeHours = (now - postedAt) / 3600000;
+    if (rawAgeHours < 0) {
+      safeguards.push({ key: "future-date", label: "Future post date floored", detail: "The post date is in the future, so age was floored at " + G.ageFloorHours + " hours. A future date cannot create velocity." });
+    } else if (rawAgeHours < G.ageFloorHours) {
+      safeguards.push({ key: "age-floor", label: "Age floor applied", detail: "The post is under " + G.ageFloorHours + " hours old, so velocity used " + G.ageFloorHours + " hours. The first minutes are too noisy to annualise." });
+    }
+  }
+  const ageHours = Math.max(G.ageFloorHours, rawAgeHours);
+  const velocityDecay = ageHours <= G.velocityDecayStartHours ? 1
+    : Math.pow(0.5, (ageHours - G.velocityDecayStartHours) / G.velocityDecayHalfLifeHours);
+  if (velocityDecay < 0.99) {
+    safeguards.push({ key: "velocity-decay", label: "Old post velocity decay", detail: "At " + Math.round(ageHours) + " hours old, velocity points were multiplied by " + round1(velocityDecay * 100) + "%. Effort points stay, freshness does not." });
+  }
+  const velocity = (counts.saves + counts.shares + counts.comments) / ageHours;
+  const velocityScore = clamp(Math.log10(velocity + 1) * W.velocity.logMultiplier, 0, W.velocity.maxPoints)
+    * trustFactor * velocityDecay * scaleOption(options, "componentScale", "velocity");
 
-  /* Unknown followers (0 or missing, common in an imported CSV) earn no
-     bonus. The bonus is for a known small account, not for missing data. */
-  const smallCreatorBonus = followers > 0 && followers < 50000 ? W.smallCreator.under50k
-    : followers >= 50000 && followers < 250000 ? W.smallCreator.under250k : 0;
+  const smallCreatorBonus = smallCreatorPoints(followers) * scaleOption(options, "componentScale", "smallCreator");
 
   const rawTotal = effortScore + outlierScore + velocityScore + smallCreatorBonus;
   const total = Math.round(clamp(rawTotal, 0, 100));
@@ -100,36 +268,38 @@ function scorePost(post, nowMs) {
   /* Traceability: every component carries its weight rule, the exact inputs
      read from this post, its formula and the points it contributed. Points
      are shown to one decimal and add up to rawTotal; the card total is that
-     sum rounded and capped at 100. */
+     sum rounded and capped at 100. Safeguards that fired are listed too. */
   const breakdown = {
-    source: { sample: post.sample === true, kind: post.sourceKind || (post.sample ? "sample" : "provided"), label: sourceLabel(post) },
-    formula: "Effort (max 42) + Outlier (max 26) + Velocity (max 18) + Small creator (max 10), rounded, capped at 100. Views weight x0: views only divide the effort rate, they never add points.",
+    source: { sample: safePost.sample === true, kind: safePost.sourceKind || (safePost.sample ? "sample" : "provided"), label: sourceLabel(safePost) },
+    formula: "Effort (max 42) + Outlier (max 26) + Velocity (max 18) + Small creator (max 10), rounded, capped at 100. Views weight x0: views only divide the effort rate, they never add points. Safeguards shrink effort and velocity when the numbers are tiny, impossible, identical or duplicated, and each one that fired is named below.",
     rawTotal: round1(rawTotal),
     total,
+    confidencePct: round1(confidence * 100),
+    safeguards,
     effortSignals,
     components: [
       {
         key: "effort", label: "Effort signals", maxPoints: W.effort.maxPoints, points: round1(effortScore),
         weight: "Saves x3, shares x2.5, replies x2, likes x0.4, views x0",
-        formula: "Weighted effort per view x175, capped at 42",
-        inputs: { views, saves, shares, comments, likes, weightedEffort: round1(weightedEffort), effortRatePct: round1(effortRate * 100) }
+        formula: "Weighted effort per view x175, likes capped at " + G.likesMaxPoints + " points, confidence shrink views / (views + " + G.confidencePriorViews + "), capped at 42",
+        inputs: { views, saves: counts.saves, shares: counts.shares, comments: counts.comments, likes: counts.likes, weightedEffort: round1(weightedEffort), effortRatePct: round1(effortRate * 100), confidencePct: round1(confidence * 100), trustPct: round1(trustFactor * 100) }
       },
       {
         key: "outlier", label: "Outlier vs creator", maxPoints: W.outlier.maxPoints, points: round1(outlierScore),
         weight: "log2(views / creator typical views) x9 + 8",
-        formula: "Beating your own typical post counts, raw reach does not",
-        inputs: { views, creatorTypicalViews: typical, outlier: round1(outlier) }
+        formula: "Beating your own typical post counts, raw reach does not. Points above neutral shrink when typical views are too small to trust",
+        inputs: { views, creatorTypicalViews: typical, outlier: round1(outlier), typicalConfidencePct: round1(typicalConfidence * 100) }
       },
       {
         key: "velocity", label: "Velocity", maxPoints: W.velocity.maxPoints, points: round1(velocityScore),
         weight: "log10(effort actions per hour + 1) x13",
-        formula: "Saves + shares + replies, divided by age in hours",
-        inputs: { saves, shares, comments, ageHours: round1(ageHours), velocityPerHour: round1(velocity) }
+        formula: "Saves + shares + replies, divided by age in hours with a " + G.ageFloorHours + " hour floor, decaying after " + G.velocityDecayStartHours + " hours",
+        inputs: { saves: counts.saves, shares: counts.shares, comments: counts.comments, ageHours: round1(ageHours), velocityPerHour: round1(velocity), decayPct: round1(velocityDecay * 100), trustPct: round1(trustFactor * 100) }
       },
       {
         key: "smallCreator", label: "Small creator", maxPoints: W.smallCreator.maxPoints, points: round1(smallCreatorBonus),
-        weight: "Under 50K followers = 10, under 250K = 5, else 0",
-        formula: "Small accounts get the benefit of the doubt",
+        weight: "10 under 40K followers, sliding to 5 at 60K, 5 to 200K, sliding to 0 at 300K, unknown = 0",
+        formula: "Small accounts get the benefit of the doubt, with no cliff at one follower",
         inputs: { followers }
       }
     ]
@@ -146,10 +316,19 @@ function scorePost(post, nowMs) {
   };
 }
 
-function rankPosts(posts, nowMs) {
-  return posts
-    .map((p) => ({ ...p, score: scorePost(p, nowMs) }))
-    .sort((a, b) => b.score.total - a.score.total || b.views - a.views);
+function signalFingerprint(post) {
+  const p = post && typeof post === "object" ? post : {};
+  return [p.views, p.saves, p.shares, p.comments, p.likes, p.followers, p.creatorTypicalViews]
+    .map((v) => (Number.isFinite(Number(v)) ? Number(v) : 0)).join("|");
+}
+
+function rankPosts(posts, nowMs, options) {
+  const list = Array.isArray(posts) ? posts : [];
+  const seen = {};
+  list.forEach((p) => { const f = signalFingerprint(p); seen[f] = (seen[f] || 0) + 1; });
+  return list
+    .map((p) => ({ ...p, score: scorePost(p, nowMs, { ...(options || {}), duplicateCount: seen[signalFingerprint(p)] }) }))
+    .sort((a, b) => b.score.total - a.score.total || (Number(b.views) || 0) - (Number(a.views) || 0));
 }
 
 function filterByTopic(posts, topic) {
@@ -445,6 +624,89 @@ function backtestSample(posts, nowMs, threshold) {
   };
 }
 
+
+/* Sensitivity backtest. Same invented sample outcomes as backtestSample,
+   run across flag thresholds and across weight perturbations, so a reader
+   can see whether the top pick and the hit rate survive small changes to
+   the formula or only exist at one exact setting. It also reports the
+   views only baseline at the same pick count. Sample data only: this
+   checks stability of the scoring shape, it is not a prediction and it
+   says nothing about real posts. */
+function sensitivityBacktest(posts, nowMs, threshold) {
+  const cut = Number.isFinite(threshold) ? threshold : 62;
+  const usable = (posts || []).filter((p) => p && Number.isFinite(p.outcomeViews) && p.outcomeViews >= 0 && Number.isFinite(Number(p.views)) && Number(p.views) > 0);
+  const pct = (n, d) => (d ? Math.round((n / d) * 1000) / 10 : 0);
+  const isHit = (p) => p.outcomeViews / Number(p.views) >= 3;
+  const hits = usable.filter(isHit).length;
+
+  const thresholdRows = [45, 55, 62, 70, 78, 85].map((t) => {
+    const bt = backtestSample(usable, nowMs, t);
+    return {
+      threshold: t, flagged: bt.flagged, flaggedHits: bt.flaggedHits,
+      flaggedHitRate: bt.flaggedHitRate, recall: bt.recall,
+      viewsOnlyHitRate: bt.viewsOnlyHitRate
+    };
+  });
+
+  const variantDefs = [
+    { key: "base", label: "Base weights", options: {} },
+    { key: "effort-down", label: "Effort points x0.8", options: { componentScale: { effort: 0.8 } } },
+    { key: "effort-up", label: "Effort points x1.2", options: { componentScale: { effort: 1.2 } } },
+    { key: "outlier-down", label: "Outlier points x0.8", options: { componentScale: { outlier: 0.8 } } },
+    { key: "velocity-up", label: "Velocity points x1.2", options: { componentScale: { velocity: 1.2 } } },
+    { key: "small-off", label: "Small creator bonus off", options: { componentScale: { smallCreator: 0 } } },
+    { key: "saves-down", label: "Saves weight x0.75", options: { effortWeightScale: { saves: 0.75 } } },
+    { key: "likes-double", label: "Likes weight x2 (cap still applies)", options: { effortWeightScale: { likes: 2 } } }
+  ];
+  const variants = variantDefs.map((v) => {
+    const ranked = rankPosts(usable, nowMs, v.options);
+    const flagged = ranked.filter((p) => p.score.total >= cut);
+    const flaggedHits = flagged.filter(isHit).length;
+    return {
+      key: v.key, label: v.label,
+      topPickId: ranked.length ? ranked[0].id : null,
+      topPickCaption: ranked.length ? ranked[0].caption : "",
+      topPickScore: ranked.length ? ranked[0].score.total : 0,
+      topThreeIds: ranked.slice(0, 3).map((p) => p.id),
+      flagged: flagged.length, flaggedHits,
+      flaggedHitRate: pct(flaggedHits, flagged.length),
+      recall: pct(flaggedHits, hits),
+      meanScore: ranked.length ? round1(ranked.reduce((sum, p) => sum + p.score.total, 0) / ranked.length) : 0
+    };
+  });
+  const base = variants[0];
+  const perturbed = variants.slice(1);
+  const topPickStable = perturbed.filter((v) => v.topPickId === base.topPickId).length;
+  const topThreeOverlap = perturbed.length
+    ? round1(perturbed.reduce((sum, v) => sum + v.topThreeIds.filter((id) => base.topThreeIds.includes(id)).length / Math.max(1, base.topThreeIds.length), 0) / perturbed.length * 100)
+    : 0;
+  const baseBt = backtestSample(usable, nowMs, cut);
+  return {
+    sample: true,
+    label: "Sample sensitivity backtest",
+    threshold: cut,
+    total: usable.length,
+    excluded: (posts || []).length - usable.length,
+    hits,
+    overallHitRate: pct(hits, usable.length),
+    flagged: baseBt.flagged,
+    flaggedHitRate: baseBt.flaggedHitRate,
+    recall: baseBt.recall,
+    viewsOnlyHitRate: baseBt.viewsOnlyHitRate,
+    viewsOnlyPicks: baseBt.viewsOnlyPicks,
+    baseTopPickId: base.topPickId,
+    baseTopPickCaption: base.topPickCaption,
+    thresholds: thresholdRows,
+    variants,
+    stability: {
+      variantsTested: perturbed.length,
+      topPickStableCount: topPickStable,
+      topPickStablePct: pct(topPickStable, perturbed.length),
+      topThreeOverlapPct: topThreeOverlap
+    }
+  };
+}
+
 /* ------------------------------------------------------------------ */
 /* CSV import: score the user's own posts with the exact same weights. */
 /* Pure functions only. The browser app reads the file or pasted text   */
@@ -731,6 +993,6 @@ function sampleCsvTemplate() {
   ].join("\n");
 }
 
-const api = { PLATFORM_COST, PLATFORM_LABEL, SCORE_WEIGHTS, CSV_REQUIRED_COLUMNS, CSV_OPTIONAL_COLUMNS, CSV_MAX_ROWS, clamp, formatCount, sourceLabel, scorePost, rankPosts, filterByTopic, normalizeNiche, nicheSlug, hashSeed, sampleBoardForNiche, boardForNiche, patternBrief, sweepCost, shareText, makeSavedBoard, upsertSavedBoard, removeSavedBoard, parseSavedBoards, normalizeAlertPrefs, parseAlertPrefs, alertMatches, backtestSample, parseCsvRows, parseCsvCount, normalizePlatform, platformLabel, classifyHook, parseImportedCsv, importedSummary, importedBrief, sampleCsvTemplate };
+const api = { PLATFORM_COST, PLATFORM_LABEL, SCORE_WEIGHTS, SCORE_SAFEGUARDS, smallCreatorPoints, CSV_REQUIRED_COLUMNS, CSV_OPTIONAL_COLUMNS, CSV_MAX_ROWS, clamp, formatCount, sourceLabel, scorePost, rankPosts, filterByTopic, normalizeNiche, nicheSlug, hashSeed, sampleBoardForNiche, boardForNiche, patternBrief, sweepCost, shareText, makeSavedBoard, upsertSavedBoard, removeSavedBoard, parseSavedBoards, normalizeAlertPrefs, parseAlertPrefs, alertMatches, backtestSample, sensitivityBacktest, parseCsvRows, parseCsvCount, normalizePlatform, platformLabel, classifyHook, parseImportedCsv, importedSummary, importedBrief, sampleCsvTemplate };
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 if (typeof window !== "undefined") window.LoopbreakCore = api;

@@ -112,10 +112,10 @@ function whyLine(p) {
 const exact = (n) => Number(n || 0).toLocaleString("en-US");
 function traceInputs(component) {
   const i = component.inputs;
-  if (component.key === "effort") return `Weighted effort ${exact(i.weightedEffort)} across ${exact(i.views)} views = ${i.effortRatePct}% effort rate`;
-  if (component.key === "outlier") return `${exact(i.views)} views vs ${exact(i.creatorTypicalViews)} typical = ${i.outlier}x`;
-  if (component.key === "velocity") return `${exact(i.saves + i.shares + i.comments)} effort actions in ${i.ageHours}h = ${i.velocityPerHour} per hour`;
-  return `${exact(i.followers)} followers`;
+  if (component.key === "effort") return `Weighted effort ${exact(i.weightedEffort)} across ${exact(i.views)} views = ${i.effortRatePct}% effort rate, trust ${i.trustPct}% after safeguards`;
+  if (component.key === "outlier") return `${exact(i.views)} views vs ${exact(i.creatorTypicalViews)} typical = ${i.outlier}x, typical trust ${i.typicalConfidencePct}%`;
+  if (component.key === "velocity") return `${exact(i.saves + i.shares + i.comments)} effort actions in ${i.ageHours}h = ${i.velocityPerHour} per hour, freshness ${i.decayPct}%`;
+  return `${exact(i.followers)} followers, tapered bonus with no cliff`;
 }
 function scoreTrace(p, open) {
   const b = p.score.breakdown || C.scorePost(p, now).breakdown;
@@ -139,6 +139,7 @@ function scoreTrace(p, open) {
     <div class="traceBody">
       <p class="traceSource"><strong>Source:</strong> ${esc(b.source.label)}. ${p.sourceKind === "imported" ? "Every input below is read from your CSV row for this post." : "Every input below is that sample post's own numbers, not live platform data."}</p>
       ${rows}
+      ${(b.safeguards && b.safeguards.length) ? `<div class="traceSafeguards"><strong>Safeguards applied</strong><ul>${b.safeguards.map((g) => `<li><b>${esc(g.label)}.</b> ${esc(g.detail)}</li>`).join("")}</ul></div>` : `<p class="traceSafeguardsNone">No safeguards fired on this post. The numbers were usable as provided.</p>`}
       <p class="traceTotal">Components add to ${b.rawTotal}, rounded to <b>${b.total}/100</b>. ${esc(b.formula)}</p>
     </div>
   </details>`;
@@ -351,29 +352,64 @@ function renderAlerts() {
     : "";
 }
 
-function renderBacktest() {
-  if (state.mode === "imported") {
-    $("backtestBody").innerHTML = `<p class="fineprint">No backtest for imported data yet. Your CSV has no seven day outcomes in it, and Loopbreak will not invent them for your posts. The sample backtest returns with the sample board.</p>`;
-    return;
+/* Pooled sample boards for the sensitivity check: five niches, ten
+   sample posts each, deduplicated by id. Invented outcomes throughout,
+   computed live in this browser from core.js on every render, so the
+   numbers below always match the shipped formula. */
+function pooledSamplePosts() {
+  const seen = new Set();
+  const pooled = [];
+  for (const topic of ["clipping", "Afrobeats", "Lagos food", "AI tools", "football"]) {
+    for (const post of C.boardForNiche(topic, SAMPLE, now)) {
+      if (!seen.has(post.id)) { seen.add(post.id); pooled.push(post); }
+    }
   }
+  return pooled;
+}
+
+function renderBacktest() {
+  const G = C.SCORE_SAFEGUARDS;
+  const sens = C.sensitivityBacktest(pooledSamplePosts(), now);
+  const safeguardCards = [
+    ["Tiny views cannot max the score", `Effort and velocity are multiplied by views / (views + ${G.confidencePriorViews}). A rate from 10 views is a rumour, a rate from 40,000 views is evidence.`],
+    ["Impossible counts are clamped", "Saves, shares, replies or likes above views are clamped to views and flagged on the card. Past 3x views, effort and velocity shrink further."],
+    ["Likes cannot carry a post", `Likes add at most ${G.likesMaxPoints} of the 42 effort points. Saves, shares and replies still carry the score.`],
+    ["Dates cannot mint velocity", `Age is floored at ${G.ageFloorHours} hours, future dates included, and velocity points halve every 7 days after ${G.velocityDecayStartHours} hours, so old viral posts stop claiming to be fresh.`],
+    ["A made up typical earns little", "Outlier points above neutral shrink when creator typical views are too small to trust. Zero or missing typical scores neutral, never guessed."],
+    ["Bot like rows shrink", "Identical saves, shares and replies at volume shrink as bot like, and duplicate rows with identical numbers shrink each other. Negative, NaN and Infinity inputs count as 0 and are flagged."],
+    ["No follower cliff", "The small creator bonus slides from 10 under 40K followers to 5 at 60K, holds 5 to 200K, then slides to 0 at 300K. One follower never moves the score by 5 points."]
+  ];
+  const thresholdRows = sens.thresholds.map((r) => `<tr><td>${r.threshold}+</td><td>${r.flagged} of ${sens.total}</td><td>${r.flaggedHitRate}%</td><td>${r.recall}%</td><td>${r.viewsOnlyHitRate}%</td></tr>`).join("");
+  const variantRows = sens.variants.map((v) => `<tr><td>${esc(v.label)}</td><td>${v.topPickScore}/100</td><td>${v.flagged}</td><td>${v.flaggedHitRate}%</td><td>${v.recall}%</td><td>${v.meanScore}</td></tr>`).join("");
   const bt = state.backtest;
-  if (!bt || !bt.total) { $("backtestBody").innerHTML = `<p class="fineprint">No sample outcomes for this board yet.</p>`; return; }
-  const flaggedRows = bt.rows.filter((r) => r.flagged);
-  $("backtestBody").innerHTML = `
+  const boardBlock = state.mode === "imported"
+    ? `<p class="fineprint">Your imported CSV is not in this check. It has no seven day outcomes in it, and Loopbreak will not invent them for your posts. The safeguards above already ran on your imported board, and any that fired are named on each card. The numbers below are the pooled sample check only.</p>`
+    : (bt && bt.total ? `
     <div class="statGrid">
-      <article><strong>${bt.flagged} of ${bt.total}</strong><span>sample posts flagged at ${bt.threshold}+</span></article>
+      <article><strong>${bt.flagged} of ${bt.total}</strong><span>sample posts flagged at ${bt.threshold}+ on this board</span></article>
       <article><strong>${bt.flaggedHitRate}%</strong><span>of flagged sample posts at least tripled</span></article>
-      <article><strong>${bt.overallHitRate}%</strong><span>of all sample posts at least tripled</span></article>
+      <article><strong>${bt.overallHitRate}%</strong><span>of all sample posts on this board at least tripled</span></article>
       <article><strong>${bt.viewsOnlyHitRate}%</strong><span>hit rate picking the same count by views alone</span></article>
     </div>
-    <p class="fineprint">Sample backtest on invented outcomes for "${esc(state.topic)}". It caught ${bt.flaggedHits} of ${bt.hits} sample breakouts (${bt.recall}% recall). This checks the scoring shape on made up history. It is not live data and not a prediction.</p>
-    <div class="backtestRows">${flaggedRows.map((r) => `
-      <article class="backtestRow">
-        ${thumbImg(r, "backtestThumb")}
-        <span class="tag">${r.score}/100</span>
-        <span>${esc(r.caption)}</span>
-        <span class="fineprint">${C.formatCount(r.views)} to ${C.formatCount(r.outcomeViews)} sample views, ${r.multiplier}x, ${r.hit ? "hit" : "miss"}</span>
-      </article>`).join("")}</div>`;
+    <p class="fineprint">This board: sample backtest on invented outcomes for "${esc(state.topic)}". It caught ${bt.flaggedHits} of ${bt.hits} sample breakouts (${bt.recall}% recall). This checks the scoring shape on made up history. It is not live data and not a prediction.</p>` : "");
+  $("backtestBody").innerHTML = `
+    <h3 class="formulaSub">Safeguards in the shipped formula</h3>
+    <div class="safeguardGrid">${safeguardCards.map(([title, body]) => `<article><strong>${esc(title)}</strong><p>${esc(body)}</p></article>`).join("")}</div>
+    <p class="fineprint">Views alone still add zero points. A post with huge views and no saves, shares or replies sits near the neutral floor, whatever its reach.</p>
+    ${boardBlock}
+    <h3 class="formulaSub">Pooled sample sensitivity check</h3>
+    <div class="statGrid">
+      <article><strong>${sens.total} posts</strong><span>pooled sample posts across five niches, ${sens.hits} invented breakouts (${sens.overallHitRate}%)</span></article>
+      <article><strong>${sens.flaggedHitRate}%</strong><span>hit rate at ${sens.threshold}+, flagging ${sens.flagged} posts, ${sens.recall}% recall</span></article>
+      <article><strong>${sens.viewsOnlyHitRate}%</strong><span>views only baseline, same ${sens.viewsOnlyPicks} picks by reach alone</span></article>
+      <article><strong>${sens.stability.topPickStableCount} of ${sens.stability.variantsTested}</strong><span>weight perturbations kept the same top pick (${sens.stability.topPickStablePct}%), top three overlap ${sens.stability.topThreeOverlapPct}%</span></article>
+    </div>
+    <p class="fineprint">Top pick at base weights: "${esc(sens.baseTopPickCaption)}" Honest limit: these sample outcomes were invented to travel with the signals the score reads, so the hit rate and recall are flattered by construction. Read the stability and the views only gap as a shape check, never as evidence about real posts.</p>
+    <h3 class="formulaSub">Threshold sweep, pooled sample</h3>
+    <div class="tableScroll"><table class="costTable formulaTable"><thead><tr><th>Flag at</th><th>Flagged</th><th>Hit rate</th><th>Recall</th><th>Views only</th></tr></thead><tbody>${thresholdRows}</tbody></table></div>
+    <h3 class="formulaSub">Weight perturbations, pooled sample</h3>
+    <div class="tableScroll"><table class="costTable formulaTable"><thead><tr><th>Variant</th><th>Top score</th><th>Flagged at ${sens.threshold}+</th><th>Hit rate</th><th>Recall</th><th>Mean score</th></tr></thead><tbody>${variantRows}</tbody></table></div>
+    <p class="fineprint">Every number in this section is computed live in your browser from the shipped core.js formula and the pooled sample boards. Change a weight and these tables change with it. Sample data only, not live data, not a prediction.</p>`;
 }
 
 function renderCost() {
