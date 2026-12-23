@@ -278,7 +278,7 @@ test("card photo is a wide top banner and the score badge does not overlap it", 
   assert.ok(css.includes(".scoreRingInline{\n  position:relative;left:auto;bottom:auto"), "score badge is in flow, never overlaid");
 });
 
-test("menu is a clean icon list with search and actions on top, Loopbreak branding only", () => {
+test("menu words only, no icons, small arrows, search and actions on top", () => {
   const root = path.join(__dirname, "..");
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
@@ -286,7 +286,8 @@ test("menu is a clean icon list with search and actions on top, Loopbreak brandi
   assert.ok(menu.indexOf('id="menuSearchForm"') > -1, "menu needs niche search");
   assert.ok(menu.indexOf('class="menuActions"') > menu.indexOf('id="menuSearchForm"'), "actions sit under search, both on top");
   assert.ok(menu.indexOf('class="menuActions"') < menu.indexOf('class="menuList"'), "search and actions come before the list");
-  assert.equal((menu.match(/class="menuIcon"/g) || []).length, 7, "every section gets a modern icon on the left");
+  assert.equal((menu.match(/class="menuIcon"/g) || []).length, 0, "menu icons removed, words only");
+  assert.equal((menu.match(/class="menuChevron"/g) || []).length, 7, "small arrow per word");
   assert.equal((menu.match(/class="menuWord"/g) || []).length, 7);
   assert.ok(!menu.includes("menuDot"), "old dot list is gone");
   assert.ok(!menu.includes("menuCta"), "bottom call to action replaced by top actions");
@@ -294,7 +295,7 @@ test("menu is a clean icon list with search and actions on top, Loopbreak brandi
   assert.ok(html.includes('document.getElementById("searchForm").requestSubmit()'), "menu search runs the real board search");
   assert.ok(menu.includes("Loopbreak"), "own branding stays");
   assert.ok(!/seesaw/i.test(html + css), "no copied branding anywhere");
-  assert.ok(css.includes(".menuIcon{"), "icon tile styling present");
+  assert.ok(css.includes(".menuList a .menuChevron{width:13px;height:13px"), "small arrows");
   assert.ok(css.includes('html[data-theme="light"] .menuSearch{background:#fff'), "menu search stays white in light mode");
   assert.ok(css.includes("clamp(212px,50vw,330px)"), "menu stays about half page");
 });

@@ -31,3 +31,4 @@
 - Card photos are now a wide top banner crop (16/8, top card 21/7 on wider screens) instead of the slim tall side crop. The score badge moved off the photo into the creator row, so nothing overlaps the image but the platform tag.
 - White mode and the white hamburger menu are kept. The menu is now a clean list: niche search and quick actions (Sample, Theme, Save) on top, then section rows with a modern icon on the left, the word, and a chevron. Loopbreak branding only. Menu search runs the real board search and jumps to the board.
 - Tests grew to 23, pinning breakdown maths, signal point shares, caps, source labels, banner crop, badge placement, the white hamburger and the clean menu list.
+- 2026-12-23 menu words only, icons removed, small arrows.

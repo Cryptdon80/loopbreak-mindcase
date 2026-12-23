@@ -783,7 +783,7 @@ html[data-theme="light"] .traceTotal b{color:#0c1f18}
   background:rgba(0,229,138,.1);border:1px solid var(--line);color:var(--emerald2);
 }
 .menuIcon svg{width:20px;height:20px;margin:0;color:inherit}
-.menuList a .menuChevron{width:16px;height:16px;margin-left:auto;color:var(--faint)}
+.menuList a .menuChevron{width:13px;height:13px;margin-left:auto;color:var(--faint)}
 .menuFine{margin-top:auto;padding-top:16px}
 html[data-theme="light"] .menuSearch{background:#fff;border-color:#a9dfc2;box-shadow:0 10px 26px rgba(4,120,87,.1)}
 html[data-theme="light"] .menuSearch>svg{color:#047857}
