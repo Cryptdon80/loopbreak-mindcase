@@ -1,2 +1,58 @@
-# loopbreak-mindcase
-Loopbreak — Mindcase
+# Loopbreak
+
+Find the posts the feed buried.
+
+Loopbreak is a free, no login tool for Break the Feed by Mindcase. Type a niche and it ranks small public posts by saves, shares and replies per view, plus how far each post beat its own creator's typical post and how fresh it is. Views alone never raise the score. The top buried posts become one plain brief for your next post, and you can make a breakout call on a post and share the card.
+
+## Status, stated plainly
+
+Local prototype only. Sample data, labelled as sample in the product. Not deployed. Not submitted. No Mindcase API key entered or used. No spending, no KYC.
+
+Built 2026-12-23 while the official page already showed participants joining and a submission countdown running. If the final written rules say code must start after a later opening date, this prototype must be disclosed, rebuilt inside the window, or discarded. Do not submit it as window built work without that check.
+
+## Run it
+
+```bash
+cd ~/workspace/hackathon-bot/break-the-feed
+python3 -m http.server 8771
+```
+
+Open http://localhost:8771 on a phone width first. It is mobile first and works offline with sample data.
+
+## Test it
+
+```bash
+npm test
+```
+
+## How it wins users, not just judges
+
+Break the Feed ranks tools by real users, so the product is the distribution:
+
+1. One input, no login, result in seconds. Anyone can try it from a post.
+2. The result names a real pattern in the user's own niche, so it feels personal.
+3. The share card carries the score and the call, so every share is an invite to make a rival call.
+4. The seven day call gives people a reason to return and to argue in replies.
+5. Boards are cached per topic, so a viral board does not burn the API credit grant.
+
+## Live data plan, once the key exists
+
+Server side only. The browser never sees the Mindcase key.
+
+- One capped sweep per topic: TikTok 30 rows, X 50, Instagram 20, Reddit 10, YouTube 20.
+- Estimated sweep cost about $0.17 at published per row prices. The $20 grant covers roughly 115 cached topic boards.
+- Cache each board for six hours. Rate limit by IP and topic. Fail soft to the last cached board.
+- Public post data only. No private accounts, no bought engagement, no personal profiling.
+- Show the source platform, creator and age on every card. Label sample data until live rows replace it.
+
+## Files
+
+- `index.html` product shell
+- `styles.css` mobile first design, modern SVG icons, no icon font
+- `core.js` pure scoring, ranking, brief and cost logic
+- `app.js` sample board, interactions, share card canvas
+- `tests/core.test.js` unit tests, including the no em dash rule
+- `RESEARCH.md` rules, rubric read, winners and similar products
+- `IDEAS.md` concept options considered and rejected
+- `LESSONS.md` what to verify before launch
+- `screenshots/` mobile and desktop captures

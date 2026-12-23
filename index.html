@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Loopbreak. Find the posts the feed buried.</title>
+<meta name="description" content="Type a niche. Loopbreak ranks small posts by saves, shares and replies, not views, then turns the pattern into your next post brief.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#top" aria-label="Loopbreak home">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 1 2.3 5.6M4 12H2m2 0 2-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8v4l3 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <span>Loopbreak</span>
+  </a>
+  <span class="pill" id="modePill">Sample board</span>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <p class="eyebrow">Break the Feed entry prototype</p>
+    <h1>Find the posts<br>the feed <span class="gold">buried.</span></h1>
+    <p class="lede">Views lie. Saves, shares and replies do not. Type a niche and Loopbreak ranks small posts by effort signals, then turns the winning pattern into your next post.</p>
+    <form id="searchForm" class="search" autocomplete="off">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m20 20-3.8-3.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <input id="topicInput" type="search" placeholder="Try clipping, Afrobeats, Lagos food" value="clipping" aria-label="Niche or topic">
+      <button type="submit">Break it</button>
+    </form>
+    <div class="chips" id="chips" aria-label="Popular niches"></div>
+    <p class="fineprint">No login. No card. Sample data in this prototype, labelled as sample. Live boards will use public post data only.</p>
+  </section>
+
+  <section class="stats" aria-label="How the score works">
+    <article><strong>Saves x3</strong><span>People keep what helps them later.</span></article>
+    <article><strong>Shares x2.5</strong><span>People send what says it for them.</span></article>
+    <article><strong>Replies x2</strong><span>People argue with what matters.</span></article>
+    <article><strong>Views x0</strong><span>Reach is the thing we are correcting for.</span></article>
+  </section>
+
+  <section class="boardWrap" aria-labelledby="boardTitle">
+    <div class="sectionHead">
+      <div>
+        <h2 id="boardTitle">Buried Gold board</h2>
+        <p id="boardSub">Ranked by effort, not reach.</p>
+      </div>
+      <select id="platformFilter" aria-label="Filter by platform">
+        <option value="all">All platforms</option>
+        <option value="tiktok">TikTok</option>
+        <option value="instagram">Instagram</option>
+        <option value="x">X</option>
+        <option value="youtube">YouTube</option>
+        <option value="reddit">Reddit</option>
+      </select>
+    </div>
+    <div id="board" class="board"></div>
+  </section>
+
+  <section class="brief" aria-labelledby="briefTitle">
+    <div class="sectionHead">
+      <div>
+        <h2 id="briefTitle">Your next post brief</h2>
+        <p>Built from the top three buried posts. Copy the pattern, never the post.</p>
+      </div>
+      <button class="ghostBtn" id="copyBriefBtn" type="button">Copy brief</button>
+    </div>
+    <div id="briefBody"></div>
+  </section>
+
+  <section class="call" aria-labelledby="callTitle">
+    <h2 id="callTitle">Make a breakout call</h2>
+    <p>Pick one buried post you believe breaks out in seven days. Share the card, come back, and see if you read the feed better than the feed read itself.</p>
+    <div id="callBody" class="callBody"></div>
+    <div class="callActions">
+      <button class="primaryBtn" id="shareCardBtn" type="button">Download share card</button>
+      <button class="ghostBtn" id="copyShareBtn" type="button">Copy share text</button>
+    </div>
+    <p class="fineprint" id="callStatus">No call yet. Tap “Call it” on any post above.</p>
+  </section>
+
+  <section class="cost" aria-labelledby="costTitle">
+    <h2 id="costTitle">Built to survive real users</h2>
+    <p>One live sweep pulls a capped set of public posts through Mindcase, then the board is cached per topic for six hours. A thousand people reading one board cost the same as one person building it.</p>
+    <div id="costBody"></div>
+  </section>
+</main>
+
+<footer>
+  <p>Loopbreak prototype for Break the Feed by Mindcase. Sample data only in this build. Not submitted, not deployed, no API key used.</p>
+  <p>Public post data only. No private accounts, no bought engagement, no scraping behind a login.</p>
+</footer>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

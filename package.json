@@ -1,0 +1,1 @@
+{"description":"Loopbreak finds the posts the feed buried. Local prototype for Break the Feed by Mindcase. Sample data only, not deployed, not submitted.","license":"MIT","name":"loopbreak","private":true,"scripts":{"start":"python3 -m http.server 8771","test":"node --test tests/core.test.js"},"version":"0.1.0"}

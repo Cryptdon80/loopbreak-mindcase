@@ -1,0 +1,85 @@
+:root{
+  --bg:#0b0e14; --panel:#131824; --panel2:#1a2133; --line:#26304a;
+  --text:#f4f6fb; --muted:#a7b0c4; --gold:#f5c451; --gold2:#ffdf8e;
+  --teal:#2dd4bf; --pink:#fb7185; --violet:#a78bfa; --radius:20px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(900px 500px at 85% -10%,#2a2350 0,transparent 55%),radial-gradient(700px 420px at -10% 10%,#0d2f33 0,transparent 50%),var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+a{color:inherit}
+.topbar{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:rgba(11,14,20,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.brand{display:flex;gap:10px;align-items:center;text-decoration:none;font-weight:800;letter-spacing:.2px}
+.brand svg{width:30px;height:30px;color:var(--gold)}
+.pill{font-size:12px;font-weight:700;color:#0b0e14;background:var(--gold);padding:5px 11px;border-radius:999px}
+main{max-width:1060px;margin:0 auto;padding:0 18px 40px}
+.hero{padding:44px 0 26px;max-width:760px}
+.eyebrow{color:var(--teal);font-weight:800;text-transform:uppercase;letter-spacing:.14em;font-size:12px;margin:0 0 12px}
+h1{font-size:clamp(42px,9vw,76px);line-height:.98;margin:0 0 18px;letter-spacing:-.03em}
+.gold{color:var(--gold)}
+.lede{color:var(--muted);font-size:clamp(16px,2.6vw,20px);margin:0 0 24px;max-width:620px}
+.search{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 7px 7px 18px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.search svg{width:22px;height:22px;color:var(--muted);flex:none}
+.search input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--text);font-size:17px;padding:10px 2px}
+.search input::placeholder{color:#6f7a92}
+button{font:inherit;cursor:pointer;border:0}
+.search button,.primaryBtn{background:var(--gold);color:#171106;font-weight:800;padding:13px 20px;border-radius:999px}
+.search button:hover,.primaryBtn:hover{background:var(--gold2)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 10px}
+.chip{background:var(--panel2);color:var(--muted);border:1px solid var(--line);padding:8px 14px;border-radius:999px;font-weight:650}
+.chip.active,.chip:hover{color:var(--text);border-color:var(--gold)}
+.fineprint{color:#77829b;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:22px 0 34px}
+.stats article{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.stats strong{display:block;font-size:19px;color:var(--gold)}
+.stats span{color:var(--muted);font-size:14px}
+section{margin:34px 0}
+.sectionHead{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-bottom:16px}
+h2{font-size:clamp(26px,5vw,36px);letter-spacing:-.02em;margin:0}
+.sectionHead p,.call p,.cost p{color:var(--muted);margin:6px 0 0;max-width:640px}
+select{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:11px 14px;font:inherit}
+.board{display:grid;gap:12px}
+.card{display:grid;grid-template-columns:64px 1fr;gap:14px;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.card.top{border-color:rgba(245,196,81,.65);box-shadow:0 0 0 1px rgba(245,196,81,.25),0 18px 44px rgba(0,0,0,.32)}
+.score{width:64px;height:64px;border-radius:18px;background:#0b0e14;border:1px solid var(--line);display:grid;place-items:center;text-align:center}
+.score b{font-size:24px;line-height:1;color:var(--gold)}
+.score span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.card h3{margin:2px 0 4px;font-size:18px;line-height:1.3}
+.meta{color:var(--muted);font-size:13px;display:flex;flex-wrap:wrap;gap:6px 12px}
+.tag{color:var(--teal);font-weight:700}
+.metrics{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.metric{background:#0b0e14;border:1px solid var(--line);border-radius:12px;padding:7px 10px;font-size:13px;color:var(--muted)}
+.metric b{color:var(--text)}
+.why{color:#d7ddef;font-size:15px;margin:8px 0 12px}
+.cardActions{display:flex;gap:8px;flex-wrap:wrap}
+.ghostBtn{background:transparent;color:var(--text);border:1px solid var(--line);padding:11px 16px;border-radius:999px;font-weight:750}
+.ghostBtn:hover{border-color:var(--gold)}
+.callBtn{background:var(--teal);color:#04211c;font-weight:850;padding:11px 16px;border-radius:999px}
+.callBtn.picked{background:var(--gold);color:#171106}
+.brief,.call,.cost{background:var(--panel);border:1px solid var(--line);border-radius:26px;padding:22px}
+.briefGrid{display:grid;gap:10px}
+.briefGrid article{background:#0b0e14;border:1px solid var(--line);border-radius:16px;padding:15px}
+.briefGrid strong{color:var(--gold)}
+.briefGrid p{margin:5px 0 0;color:#d7ddef}
+.callBody{margin:16px 0;color:#d7ddef}
+.callActions{display:flex;gap:10px;flex-wrap:wrap}
+.costTable{width:100%;border-collapse:collapse;margin-top:16px;font-size:15px}
+.costTable th,.costTable td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+.costTable th{color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+.costTotal{font-size:18px;margin-top:14px}
+.costTotal b{color:var(--gold)}
+footer{max-width:1060px;margin:0 auto;padding:8px 18px 44px;color:#77829b;font-size:14px;border-top:1px solid var(--line)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,80px);background:var(--text);color:#0b0e14;font-weight:750;padding:12px 18px;border-radius:999px;transition:transform .25s ease;z-index:40;max-width:92vw;text-align:center}
+#toast.show{transform:translate(-50%,0)}
+@media(min-width:760px){
+  .stats{grid-template-columns:repeat(4,1fr)}
+  .board{grid-template-columns:1fr 1fr}
+  .card.top{grid-column:1/-1}
+  .briefGrid{grid-template-columns:repeat(3,1fr)}
+  .hero{padding-top:64px}
+}
+@media(max-width:430px){
+  .search button{padding:12px 14px}
+  .card{grid-template-columns:56px 1fr;padding:14px}
+  .score{width:56px;height:56px}
+  .brief,.call,.cost{padding:18px}
+}
