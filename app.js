@@ -32,6 +32,7 @@ function loadCallSnapshot() {
   try { return JSON.parse(localStorage.getItem("loopbreak.callPost") || "null"); } catch { return null; }
 }
 const state = {
+  mode: "sample", importMeta: null,
   topic: "clipping", platform: "all", ranked: [], brief: null, backtest: null,
   callId: localStorage.getItem("loopbreak.call") || "",
   callPost: loadCallSnapshot(),
@@ -132,29 +133,53 @@ function scoreTrace(p, open) {
   <details class="scoreTrace"${open ? " open" : ""}>
     <summary>
       <span>Why ${b.total}? Score breakdown</span>
-      <span class="sampleTag">Sample source</span>
+      <span class="sampleTag">${p.sourceKind === "imported" ? "Your imported data" : "Sample source"}</span>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </summary>
     <div class="traceBody">
-      <p class="traceSource"><strong>Source:</strong> ${esc(b.source.label)}. Every input below is that sample post's own numbers, not live platform data.</p>
+      <p class="traceSource"><strong>Source:</strong> ${esc(b.source.label)}. ${p.sourceKind === "imported" ? "Every input below is read from your CSV row for this post." : "Every input below is that sample post's own numbers, not live platform data."}</p>
       ${rows}
       <p class="traceTotal">Components add to ${b.rawTotal}, rounded to <b>${b.total}/100</b>. ${esc(b.formula)}</p>
     </div>
   </details>`;
 }
 
+function perThousand(p, key) { return Math.round(((p[key] || 0) / Math.max(1, p.views)) * 1000); }
+function cardBanner(p, i) {
+  if (p.sourceKind !== "imported") {
+    return `<div class="thumbWrap">${thumbImg(p, "postThumb", i === 0)}<span class="thumbPlatform">${esc(C.platformLabel(p.platform))}</span></div>`;
+  }
+  if (p.imageUrl) {
+    return `<div class="thumbWrap"><img class="postThumb" src="${esc(p.imageUrl)}" alt="Image from your CSV for this post" ${i === 0 ? "" : 'loading="lazy"'}><span class="thumbPlatform">${esc(C.platformLabel(p.platform))}</span></div>`;
+  }
+  return `<div class="thumbWrap importedBanner" role="img" aria-label="Effort banner from your imported numbers">
+    <span class="thumbPlatform">${esc(C.platformLabel(p.platform))}</span>
+    <div class="bannerStats">
+      <div><strong>${p.score.effortRate}%</strong><span>effort rate</span></div>
+      <div><strong>${perThousand(p, "saves")}</strong><span>saves per 1K views</span></div>
+      <div><strong>${perThousand(p, "shares")}</strong><span>shares per 1K views</span></div>
+      <div><strong>${perThousand(p, "comments")}</strong><span>replies per 1K views</span></div>
+    </div>
+  </div>`;
+}
+
 function renderBoard() {
   const filtered = state.platform === "all" ? state.ranked : state.ranked.filter((p) => p.platform === state.platform);
-  $("boardSub").textContent = `Sample board for "${state.topic}", built for this niche. Ranked by saves, shares and replies per view, plus outlier and freshness. Views alone score zero. Open the score breakdown on any post to trace its weights, inputs, points and sample source.`;
+  const imported = state.mode === "imported";
+  $("boardTitle").textContent = imported ? "Your imported data board" : "Buried Gold board";
+  $("dashMode").textContent = imported ? "Your imported data" : "Sample";
+  $("boardSub").textContent = imported
+    ? `Your imported data: ${state.ranked.length} post${state.ranked.length === 1 ? "" : "s"} from your CSV, scored in this browser with the same weights as the sample board. Ranked by saves, shares and replies per view, plus outlier and freshness. Views alone score zero. Open the score breakdown on any post to trace its weights, inputs and points back to your row.`
+    : `Sample board for "${state.topic}", built for this niche. Ranked by saves, shares and replies per view, plus outlier and freshness. Views alone score zero. Open the score breakdown on any post to trace its weights, inputs, points and sample source.`;
   $("board").innerHTML = filtered.length ? filtered.map((p, i) => `
     <article class="card${i === 0 ? " top" : ""}">
-      <div class="thumbWrap">${thumbImg(p, "postThumb", i === 0)}<span class="thumbPlatform">${esc(C.PLATFORM_LABEL[p.platform])}</span></div>
+      ${cardBanner(p, i)}
       <div class="cardBody">
         <div class="cardTopRow">
-          <div class="creatorRow">${avatarImg(p, "creatorAvatar")}<span class="creatorName">${esc(p.creator)}</span><span>${C.formatCount(p.followers)} followers</span><span>${p.score.ageHours}h old</span></div>
+          <div class="creatorRow">${p.sourceKind === "imported" ? "" : avatarImg(p, "creatorAvatar")}<span class="creatorName">${esc(p.creator)}</span><span>${p.sourceKind === "imported" && !p.followersKnown ? "followers not in CSV" : C.formatCount(p.followers) + " followers"}</span><span>${p.sourceKind === "imported" && !p.ageHoursKnown ? "age not in CSV" : p.score.ageHours + "h old"}</span></div>
           ${scoreRing(p)}
         </div>
-        <div class="meta"><span class="tag">${esc(p.score.label)}</span><span class="sampleTag">Sample preview</span></div>
+        <div class="meta"><span class="tag">${esc(p.score.label)}</span><span class="sampleTag">${p.sourceKind === "imported" ? "Your imported data" : "Sample preview"}</span></div>
         <h3>${esc(p.caption)}</h3>
         <div class="meta"><span>Hook: ${esc(p.hook)}</span><span>${esc((p.tags || []).join(" "))}</span></div>
         <div class="metrics">
@@ -172,7 +197,7 @@ function renderBoard() {
       </div>
       ${scoreTrace(p, i === 0)}
     </article>`).join("")
-    : `<p class="fineprint">No sample posts on that platform for this topic yet. Try all platforms.</p>`;
+    : `<p class="fineprint">${imported ? "No imported posts on that platform. Try all platforms." : "No sample posts on that platform for this topic yet. Try all platforms."}</p>`;
   document.querySelectorAll("[data-call]").forEach((b) => b.addEventListener("click", () => makeCall(b.dataset.call)));
   document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", () => copyShare(b.dataset.copy)));
 }
@@ -180,6 +205,20 @@ function renderBoard() {
 function renderBrief() {
   const b = state.brief;
   if (!b) { $("briefBody").innerHTML = ""; return; }
+  if (state.mode === "imported") {
+    $("briefSub").textContent = "Built from the top three posts in your imported data. Copy the pattern, never the post.";
+    $("briefBody").innerHTML = `
+    <div class="meta" style="margin-bottom:12px">
+      <span class="tag">Winning hook: ${esc(b.hookType)}</span>
+      <span>Platforms: ${esc(b.platforms.join(", "))}</span>
+      <span>Strongest signal: ${esc(b.strongestSignal)} at ${b.strongestSignal === "Saves" ? b.saveRatePct : b.strongestSignal === "Shares" ? b.shareRatePct : b.replyRatePct}% of views</span>
+      <span class="sampleTag">Your imported data</span>
+    </div>
+    <div class="briefThumbs">${state.ranked.slice(0, 3).map((p) => `<figure><div class="briefDataThumb"><strong>${p.score.total}</strong><span>gold score</span></div><figcaption><span>${esc(p.creator)}</span><b>${C.formatCount(p.views)} views</b></figcaption></figure>`).join("")}</div>
+    <div class="briefGrid">${b.ideas.map((idea, i) => `<article><strong>Move ${i + 1}</strong><p>${esc(idea)}</p></article>`).join("")}</div>`;
+    return;
+  }
+  $("briefSub").textContent = "Built from the top three buried posts. Copy the pattern, never the post.";
   $("briefBody").innerHTML = `
     <div class="meta" style="margin-bottom:12px">
       <span class="tag">Winning hook: ${esc(b.hookType)}</span>
@@ -200,14 +239,14 @@ function currentCall() {
 function renderCall() {
   const p = currentCall();
   if (!p) { $("callBody").innerHTML = ""; return; }
-  $("callBody").innerHTML = `<div class="callPick">${thumbImg(p, "callThumb")}<div><strong>Your call:</strong> ${esc(p.caption)} <span class="tag">Gold score ${p.score.total}/100</span><div class="creatorRow">${avatarImg(p, "creatorAvatar")}<span class="creatorName">${esc(p.creator || "")}</span></div><span class="fineprint">Check back in seven days. If views at least triple, your call lands.</span></div></div>`;
+  $("callBody").innerHTML = `<div class="callPick">${p.sourceKind === "imported" ? `<div class="callDataThumb"><strong>${p.score.total}</strong><span>gold</span></div>` : thumbImg(p, "callThumb")}<div><strong>Your call:</strong> ${esc(p.caption)} <span class="tag">Gold score ${p.score.total}/100</span><div class="creatorRow">${avatarImg(p, "creatorAvatar")}<span class="creatorName">${esc(p.creator || "")}</span></div><span class="fineprint">Check back in seven days. If views at least triple, your call lands.</span></div></div>`;
   $("callStatus").textContent = "Call saved on this device. Share the card so friends can make their own call.";
 }
 
 function makeCall(id) {
   state.callId = id;
   const picked = state.ranked.find((p) => p.id === id);
-  state.callPost = picked ? { id: picked.id, caption: picked.caption, platform: picked.platform, creator: picked.creator, views: picked.views, saves: picked.saves, shares: picked.shares, score: picked.score } : null;
+  state.callPost = picked ? { id: picked.id, caption: picked.caption, platform: picked.platform, creator: picked.creator, views: picked.views, saves: picked.saves, shares: picked.shares, sourceKind: picked.sourceKind, imageUrl: picked.imageUrl || "", score: picked.score } : null;
   localStorage.setItem("loopbreak.call", id);
   localStorage.setItem("loopbreak.callPost", JSON.stringify(state.callPost));
   renderBoard(); renderCall(); toast("Breakout call saved.");
@@ -219,7 +258,7 @@ async function copyText(text, msg) {
 }
 function copyShare(id) {
   const p = state.ranked.find((x) => x.id === id);
-  if (p) copyText(C.shareText(p, state.topic), "Share text copied.");
+  if (p) copyText(C.shareText(p, state.mode === "imported" ? "your imported posts" : state.topic), "Share text copied.");
 }
 
 function downloadCard() {
@@ -233,11 +272,20 @@ function downloadCard() {
   const img = new Image();
   img.onload = () => { x.drawImage(img, 72, 150, 936, 420); paint(); finish(); };
   img.onerror = () => { paint(); finish(); };
-  img.src = "assets/thumbs/" + mediaFor(p)[0] + ".jpg";
+  if (p.sourceKind === "imported" && !p.imageUrl) {
+    const grad = x.createLinearGradient(72, 150, 1008, 570);
+    grad.addColorStop(0, "#047857"); grad.addColorStop(1, "#65a30d");
+    x.fillStyle = grad; x.fillRect(72, 150, 936, 420);
+    x.fillStyle = "#ffffff"; x.font = "900 120px system-ui";
+    x.fillText(p.score.effortRate + "%", 120, 360);
+    x.font = "700 44px system-ui"; x.fillText("effort rate on your imported post", 120, 440);
+    paint(); finish(); return;
+  }
+  img.src = p.sourceKind === "imported" ? p.imageUrl : "assets/thumbs/" + mediaFor(p)[0] + ".jpg";
   function paint() {
   x.fillStyle = "#047857"; x.font = "800 54px system-ui"; x.fillText("LOOPBREAK", 72, 120);
   x.fillStyle = "#0c1f18"; x.font = "800 76px system-ui";
-  wrap(x, "I found buried gold in " + state.topic + ".", 72, 660, 930, 88);
+  wrap(x, "I found buried gold in " + (state.mode === "imported" ? "my own posts" : state.topic) + ".", 72, 660, 930, 88);
   x.fillStyle = "#47665a"; x.font = "500 42px system-ui";
   wrap(x, p.caption, 72, 850, 930, 56);
   x.fillStyle = "#d97706"; x.font = "900 150px system-ui"; x.fillText(String(p.score.total), 72, 1120);
@@ -297,13 +345,17 @@ function renderAlerts() {
     : "Local alerts off. Stored on this device only. No email, push or message is sent.";
   $("alertMatches").innerHTML = prefs.enabled
     ? (matches.length
-      ? `<p class="alertHit">Local alert check for "${esc(state.topic)}": ${matches.length} sample post${matches.length === 1 ? "" : "s"} at or above ${prefs.threshold}. Nothing was sent.</p>`
-        + matches.slice(0, 3).map((p) => `<p class="alertRow">${thumbImg(p, "alertThumb")}${avatarImg(p, "miniAvatar")}<span><b>${p.score.total}/100</b> ${esc(p.caption)}</span></p>`).join("")
-      : `<p class="fineprint">Local alert check for "${esc(state.topic)}": no sample posts at or above ${prefs.threshold} on this board. Nothing was sent.</p>`)
+      ? `<p class="alertHit">Local alert check for ${state.mode === "imported" ? "your imported data" : '"' + esc(state.topic) + '"'}: ${matches.length} ${state.mode === "imported" ? "imported" : "sample"} post${matches.length === 1 ? "" : "s"} at or above ${prefs.threshold}. Nothing was sent.</p>`
+        + matches.slice(0, 3).map((p) => `<p class="alertRow">${p.sourceKind === "imported" ? "" : thumbImg(p, "alertThumb") + avatarImg(p, "miniAvatar")}<span><b>${p.score.total}/100</b> ${esc(p.caption)}</span></p>`).join("")
+      : `<p class="fineprint">Local alert check for ${state.mode === "imported" ? "your imported data" : '"' + esc(state.topic) + '"'}: no ${state.mode === "imported" ? "imported" : "sample"} posts at or above ${prefs.threshold} on this board. Nothing was sent.</p>`)
     : "";
 }
 
 function renderBacktest() {
+  if (state.mode === "imported") {
+    $("backtestBody").innerHTML = `<p class="fineprint">No backtest for imported data yet. Your CSV has no seven day outcomes in it, and Loopbreak will not invent them for your posts. The sample backtest returns with the sample board.</p>`;
+    return;
+  }
   const bt = state.backtest;
   if (!bt || !bt.total) { $("backtestBody").innerHTML = `<p class="fineprint">No sample outcomes for this board yet.</p>`; return; }
   const flaggedRows = bt.rows.filter((r) => r.flagged);
@@ -332,24 +384,105 @@ function renderCost() {
     <p class="costTotal">One full sweep: <b>$${cost.total.toFixed(4)}</b>. The $20 credit grant covers about <b>${cost.sweepsPer20} cached topic boards</b> before any other funding.</p>`;
 }
 
+function renderPlatformFilter() {
+  const select = $("platformFilter");
+  const platforms = state.mode === "imported"
+    ? [...new Set(state.ranked.map((p) => p.platform))]
+    : ["tiktok", "instagram", "x", "youtube", "reddit"];
+  select.innerHTML = `<option value="all">All platforms</option>` + platforms.map((pl) => `<option value="${esc(pl)}">${esc(C.platformLabel(pl))}</option>`).join("");
+  select.value = platforms.includes(state.platform) ? state.platform : "all";
+  state.platform = select.value;
+}
+
 function run(topic) {
+  state.mode = "sample";
+  state.importMeta = null;
+  $("clearImportBtn").hidden = true;
   state.topic = C.normalizeNiche(topic) || "clipping";
   state.ranked = C.rankPosts(C.boardForNiche(state.topic, SAMPLE, now));
   state.brief = C.patternBrief(state.ranked, state.topic);
   state.backtest = C.backtestSample(state.ranked, now);
-  renderChips(); renderBoard(); renderBrief(); renderSaved(); renderAlerts(); renderCall(); renderBacktest();
+  renderChips(); renderPlatformFilter(); renderBoard(); renderBrief(); renderSaved(); renderAlerts(); renderCall(); renderBacktest();
+}
+
+/* CSV import. The file or pasted text is read here in the browser and
+   scored by the same pure core functions the tests pin. No upload. */
+function showImportResult(html) { $("importResult").innerHTML = html; }
+function importCsvText(text, sourceName) {
+  const result = C.parseImportedCsv(text, Date.now());
+  if (!result.ok) {
+    showImportResult(`<div class="importError" role="alert"><strong>That CSV could not be scored.</strong>${result.errors.map((e) => `<p>${esc(e)}</p>`).join("")}${result.warnings.length ? `<ul>${result.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}<p>Download the sample CSV above, keep its header row, and put your numbers under it.</p></div>`);
+    toast("CSV needs a fix. The reason is on screen.");
+    return false;
+  }
+  state.mode = "imported";
+  state.importMeta = result;
+  state.platform = "all";
+  state.ranked = C.rankPosts(result.posts, Date.now());
+  state.brief = C.importedBrief(state.ranked);
+  state.backtest = null;
+  const sum = C.importedSummary(state.ranked);
+  const top = state.ranked[0];
+  showImportResult(`<div class="importOk">
+    <strong>Your imported data is on the board.</strong>
+    <p>${sum.count} post${sum.count === 1 ? "" : "s"} scored from ${esc(sourceName)} in this browser. Nothing was uploaded. Top post: "${esc(top.caption)}" at ${top.score.total}/100. Median score ${sum.medianScore}/100 across ${C.formatCount(sum.totalViews)} total views. Saves ${sum.saveRatePct}%, shares ${sum.shareRatePct}% and replies ${sum.replyRatePct}% of views across the file.</p>
+    ${result.warnings.length ? `<ul>${result.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
+    ${result.rowErrors.length ? `<details class="rowNotes"><summary>Row notes (${result.rowErrors.length})</summary><ul>${result.rowErrors.map((e) => `<li>${esc(e)}</li>`).join("")}</ul></details>` : ""}
+  </div>`);
+  $("clearImportBtn").hidden = false;
+  renderPlatformFilter(); renderBoard(); renderBrief(); renderAlerts(); renderCall(); renderBacktest();
+  document.getElementById("boardSection").scrollIntoView({ behavior: "smooth" });
+  toast("Imported board ready. Top score " + top.score.total + "/100.");
+  return true;
+}
+async function importCsvFile(file) {
+  if (!file) return;
+  $("csvFileName").textContent = file.name + " chosen. Scoring it in this browser.";
+  try {
+    const text = await file.text();
+    $("csvText").value = text.slice(0, 200000);
+    importCsvText(text, file.name);
+  } catch {
+    showImportResult(`<div class="importError" role="alert"><strong>That file could not be read.</strong><p>Try a plain .csv export, or paste the CSV text into the box instead.</p></div>`);
+  }
 }
 
 $("searchForm").addEventListener("submit", (e) => { e.preventDefault(); run($("topicInput").value); toast("Board rebuilt for " + state.topic + "."); });
 $("platformFilter").addEventListener("change", (e) => { state.platform = e.target.value; renderBoard(); });
 $("copyBriefBtn").addEventListener("click", () => {
   if (!state.brief) return;
-  copyText("Loopbreak brief for " + state.topic + "\n" + state.brief.ideas.map((s, i) => (i + 1) + ". " + s).join("\n") + "\nWindow: " + state.brief.windowText, "Brief copied.");
+  const head = state.mode === "imported" ? "Loopbreak brief from your imported data" : "Loopbreak brief for " + state.topic;
+  const tail = state.mode === "imported" ? "" : "\nWindow: " + state.brief.windowText;
+  copyText(head + "\n" + state.brief.ideas.map((s, i) => (i + 1) + ". " + s).join("\n") + tail, "Brief copied.");
 });
-$("copyShareBtn").addEventListener("click", () => { const p = currentCall() || state.ranked[0]; if (p) copyText(C.shareText(p, state.topic), "Share text copied."); });
+$("scoreCsvBtn").addEventListener("click", () => importCsvText($("csvText").value, "your pasted CSV"));
+$("csvFile").addEventListener("change", (e) => importCsvFile(e.target.files[0]));
+$("sampleCsvBtn").addEventListener("click", () => {
+  const blob = new Blob([C.sampleCsvTemplate()], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "loopbreak-sample-posts.csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast("Sample CSV downloaded. Replace the example rows with your posts.");
+});
+$("clearImportBtn").addEventListener("click", () => {
+  $("csvText").value = "";
+  $("csvFile").value = "";
+  $("csvFileName").textContent = "No file chosen. Up to 500 rows are scored.";
+  showImportResult("");
+  run(state.topic);
+  toast("Back to the sample board.");
+});
+const dropZone = $("dropZone");
+["dragenter", "dragover"].forEach((name) => dropZone.addEventListener(name, (e) => { e.preventDefault(); dropZone.classList.add("dragging"); }));
+["dragleave", "drop"].forEach((name) => dropZone.addEventListener(name, (e) => { e.preventDefault(); dropZone.classList.remove("dragging"); }));
+dropZone.addEventListener("drop", (e) => importCsvFile(e.dataTransfer.files[0]));
+$("copyShareBtn").addEventListener("click", () => { const p = currentCall() || state.ranked[0]; if (p) copyText(C.shareText(p, state.mode === "imported" ? "your imported posts" : state.topic), "Share text copied."); });
 $("shareCardBtn").addEventListener("click", downloadCard);
 
 $("saveBoardBtn").addEventListener("click", () => {
+  if (state.mode === "imported") { toast("Imported boards are not saved yet. Keep your CSV and import it again."); return; }
   const board = C.makeSavedBoard(state.topic, state.ranked, state.brief, Date.now());
   state.savedBoards = C.upsertSavedBoard(state.savedBoards, board);
   localStorage.setItem(SAVED_KEY, JSON.stringify(state.savedBoards));

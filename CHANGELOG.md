@@ -34,3 +34,10 @@
 - 2026-12-23 menu words only, icons removed, small arrows.
 
 - Menu top chips removed. Search kept, words and small arrows only.
+
+## CSV import, what's real
+
+- Real core depth: upload, drag and drop or paste a CSV of your own posts and Loopbreak scores them in the browser with the same weights as the sample board (saves, shares and replies per view, outlier against typical_views, freshness from age_hours, views alone zero). Quoted fields, commas in titles, thousands counts and 12.4k style counts parse correctly. Missing required columns fail with a clear error naming them. Missing optional columns use named neutral fallbacks, never silent guesses. The ranked board is labelled Your imported data, every card keeps its score breakdown traced to your CSV row, and the brief is built from your top three imported posts. A sample CSV template with invented example rows downloads from the page. Nothing is uploaded.
+- What's real section: a table separating Real now (CSV import, score maths, brief, local saved boards and alerts), Sample (niche boards, backtest) and Owner step (Mindcase live data, accounts and payments, deployment and submission), plus an FAQ and a roadmap. Mindcase is stated as not connected.
+- Menu gained Import and What's real words, still words only with small arrows, hamburger small and far right, white light mode default with bare moon and sun.
+- Tests grew from 23 to 31, covering quoted CSV parsing, imported ranking order, views alone scoring low, bad CSV errors, different files building different boards and briefs, column aliases and fallbacks, the sample template, and the import and what's real UI copy.

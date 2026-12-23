@@ -4,6 +4,8 @@ Find the posts the feed buried.
 
 Loopbreak is a free, no login tool for Break the Feed by Mindcase. Type a niche and it ranks small public posts by saves, shares and replies per view, plus how far each post beat its own creator's typical post and how fresh it is. Views alone never raise the score. Every post card carries a score breakdown you can open: the exact weights (saves x3, shares x2.5, replies x2, likes x0.4, views x0), that post's own inputs, the points each part contributed, and a source label saying whether it is a curated or generated sample post. The top buried posts become one plain brief for your next post, and you can make a breakout call on a post and share the card. In this prototype each niche builds its own deterministic sample board, so different niches rank different sample posts and produce different briefs. You can also save boards and set a local alert threshold on the device, and check a clearly labelled sample backtest built on invented sample outcomes.
 
+Or bring your own numbers. Upload or paste a CSV of posts (required columns: title, views, saves, shares, replies; optional: creator, platform, likes, followers, age_hours, typical_views, hook, tags, image_url) and Loopbreak scores them in the browser with the exact same weights, ranks them as Your imported data, shows the score breakdown per post, and builds the brief from your top three. A sample CSV template with invented example rows can be downloaded from the page. The file is never uploaded. A What's real section on the page separates what runs for real now, what is sample, and what is an owner step, with an FAQ and roadmap. Mindcase is not connected.
+
 ## Status, stated plainly
 
 Local prototype only. Sample data, labelled as sample in the product. Not deployed. Not submitted. No Mindcase API key entered or used. No spending, no KYC.
@@ -49,8 +51,8 @@ Server side only. The browser never sees the Mindcase key.
 
 - `index.html` product shell
 - `styles.css` mobile first design, modern SVG icons, no icon font
-- `core.js` pure scoring, ranking, brief and cost logic
-- `app.js` sample boards per niche, saved boards and local alerts in localStorage, sample backtest rendering, share card canvas
+- `core.js` pure scoring, ranking, brief, cost, CSV import parsing and scoring, imported brief and sample CSV template logic
+- `app.js` sample boards per niche, CSV upload, paste and drag and drop import, imported board and brief rendering, saved boards and local alerts in localStorage, sample backtest rendering, share card canvas
 - `tests/core.test.js` unit tests, including the no em dash rule
 - `RESEARCH.md` rules, rubric read, winners and similar products
 - `IDEAS.md` concept options considered and rejected

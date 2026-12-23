@@ -36,6 +36,7 @@ const SCORE_WEIGHTS = {
    in this prototype is sample data, and the label says which kind, so a
    score is never mistaken for a live measurement. */
 function sourceLabel(post) {
+  if (post && post.sourceKind === "imported") return "Your imported data: numbers from your CSV, scored in this browser";
   if (post && post.sourceKind === "curated-sample") return "Sample data: curated sample post";
   if (post && post.sourceKind === "generated-sample") return "Sample data: generated sample post for this niche";
   if (post && post.sample) return "Sample data";
@@ -88,8 +89,10 @@ function scorePost(post, nowMs) {
   const velocity = (saves + shares + comments) / ageHours;
   const velocityScore = clamp(Math.log10(velocity + 1) * W.velocity.logMultiplier, 0, W.velocity.maxPoints);
 
+  /* Unknown followers (0 or missing, common in an imported CSV) earn no
+     bonus. The bonus is for a known small account, not for missing data. */
   const smallCreatorBonus = followers > 0 && followers < 50000 ? W.smallCreator.under50k
-    : followers < 250000 ? W.smallCreator.under250k : 0;
+    : followers >= 50000 && followers < 250000 ? W.smallCreator.under250k : 0;
 
   const rawTotal = effortScore + outlierScore + velocityScore + smallCreatorBonus;
   const total = Math.round(clamp(rawTotal, 0, 100));
@@ -442,6 +445,292 @@ function backtestSample(posts, nowMs, threshold) {
   };
 }
 
-const api = { PLATFORM_COST, PLATFORM_LABEL, SCORE_WEIGHTS, clamp, formatCount, sourceLabel, scorePost, rankPosts, filterByTopic, normalizeNiche, nicheSlug, hashSeed, sampleBoardForNiche, boardForNiche, patternBrief, sweepCost, shareText, makeSavedBoard, upsertSavedBoard, removeSavedBoard, parseSavedBoards, normalizeAlertPrefs, parseAlertPrefs, alertMatches, backtestSample };
+/* ------------------------------------------------------------------ */
+/* CSV import: score the user's own posts with the exact same weights. */
+/* Pure functions only. The browser app reads the file or pasted text   */
+/* and hands the string here. Nothing is uploaded anywhere.            */
+/* ------------------------------------------------------------------ */
+
+/* Column contract. Required columns are the minimum the score needs:
+   a title to name the post, views to divide by, and the three effort
+   signals. Everything else sharpens the score and has an honest
+   fallback, named in the warnings, when it is missing. */
+const CSV_REQUIRED_COLUMNS = ["title", "views", "saves", "shares", "replies"];
+const CSV_OPTIONAL_COLUMNS = ["creator", "platform", "likes", "followers", "age_hours", "typical_views", "hook", "tags", "image_url"];
+const CSV_COLUMN_ALIASES = {
+  title: "title", caption: "title", post: "title", post_title: "title", text: "title",
+  creator: "creator", author: "creator", account: "creator", handle: "creator", username: "creator",
+  platform: "platform", network: "platform", source: "platform",
+  views: "views", view_count: "views", plays: "views", impressions: "views",
+  saves: "saves", save_count: "saves", bookmarks: "saves", bookmark_count: "saves",
+  shares: "shares", share_count: "shares", reposts: "shares", retweets: "shares",
+  replies: "replies", comments: "replies", comment_count: "replies", reply_count: "replies",
+  likes: "likes", like_count: "likes",
+  followers: "followers", follower_count: "followers", subs: "followers", subscribers: "followers",
+  age_hours: "age_hours", agehours: "age_hours", hours_old: "age_hours", age: "age_hours",
+  typical_views: "typical_views", typicalviews: "typical_views", creator_typical_views: "typical_views",
+  typical: "typical_views", average_views: "typical_views", avg_views: "typical_views",
+  hook: "hook", hook_type: "hook", tags: "tags", hashtags: "tags",
+  image_url: "image_url", image: "image_url", thumbnail: "image_url", thumb_url: "image_url"
+};
+const CSV_MAX_ROWS = 500;
+
+/* Split CSV text into rows of fields. Handles quoted fields, commas and
+   line breaks inside quotes, doubled quotes as an escaped quote, CRLF,
+   a UTF-8 byte order mark, and comma, semicolon or tab delimiters
+   picked from the header line. */
+function parseCsvRows(text) {
+  const src = String(text == null ? "" : text).replace(/^\uFEFF/, "");
+  const firstLine = src.split(/\r\n|\r|\n/, 1)[0] || "";
+  const delimiter = ["\t", ";", ","]
+    .map((d) => ({ d, n: firstLine.split(d).length - 1 }))
+    .sort((a, b) => b.n - a.n)[0].d;
+  const rows = [];
+  let row = [];
+  let field = "";
+  let inQuotes = false;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (src[i + 1] === '"') { field += '"'; i++; }
+        else inQuotes = false;
+      } else field += ch;
+    } else if (ch === '"' && field.trim() === "") {
+      inQuotes = true;
+      field = "";
+    } else if (ch === delimiter) {
+      row.push(field); field = "";
+    } else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && src[i + 1] === "\n") i++;
+      row.push(field); field = "";
+      rows.push(row); row = [];
+    } else field += ch;
+  }
+  row.push(field);
+  rows.push(row);
+  return rows.filter((r) => r.some((f) => String(f).trim() !== ""));
+}
+
+function normalizeCsvHeader(header) {
+  const key = String(header || "").trim().toLowerCase().replace(/[\s-]+/g, "_").replace(/[^a-z0-9_]/g, "");
+  return CSV_COLUMN_ALIASES[key] || null;
+}
+
+/* Counts as people actually export them: 12400, "12,400", 12.4k, 1.2M.
+   Returns null for empty or unreadable values so the caller can say so
+   instead of silently scoring a made up zero. */
+function parseCsvCount(value) {
+  if (value == null) return null;
+  let s = String(value).trim().toLowerCase().replace(/,/g, "").replace(/\s+/g, "");
+  if (!s) return null;
+  let mult = 1;
+  if (s.endsWith("k")) { mult = 1000; s = s.slice(0, -1); }
+  else if (s.endsWith("m")) { mult = 1000000; s = s.slice(0, -1); }
+  else if (s.endsWith("b")) { mult = 1000000000; s = s.slice(0, -1); }
+  const n = Number(s);
+  if (!Number.isFinite(n) || n < 0) return null;
+  return Math.round(n * mult);
+}
+
+function normalizePlatform(value) {
+  const p = String(value || "").trim().toLowerCase().replace(/[^a-z]/g, "");
+  if (!p) return "unknown";
+  if (p === "tiktok") return "tiktok";
+  if (p === "instagram" || p === "ig" || p === "reels") return "instagram";
+  if (p === "x" || p === "twitter") return "x";
+  if (p === "youtube" || p === "yt" || p === "shorts") return "youtube";
+  if (p === "reddit") return "reddit";
+  return p.slice(0, 24);
+}
+
+function platformLabel(platform) {
+  if (PLATFORM_LABEL[platform]) return PLATFORM_LABEL[platform];
+  if (!platform || platform === "unknown") return "Platform not in CSV";
+  return platform.charAt(0).toUpperCase() + platform.slice(1);
+}
+
+/* Hook shape read off the title itself, for the brief. Plain rules, no
+   model, and the title is quoted back so the user can check the read. */
+function classifyHook(title) {
+  const t = String(title || "").toLowerCase();
+  if (t.includes("?")) return "Question";
+  if (/\b(cost|price|cheap|free|naira|\$|budget|paid|pay)\b/.test(t)) return "Price test";
+  if (/\b(mistake|wrong|stop|never|avoid|kills|dies|fail)\b/.test(t)) return "Mistake callout";
+  if (/\b(tested|test|tried|results|receipts|days|week)\b/.test(t)) return "Proof test";
+  if (/\b(ranked|ranking|best|worst|top)\b/.test(t) || /^\s*\d+\b/.test(t)) return "Ranking";
+  if (/\b(nobody|hidden|secret|underrated|unknown)\b/.test(t)) return "Hidden gem list";
+  if (/\b(replaced|instead|swap|routine|habit)\b/.test(t)) return "Replacement list";
+  if (/\b(pattern|why|reason|because)\b/.test(t)) return "Pattern reveal";
+  return "Direct claim";
+}
+
+/* Parse and validate an imported CSV. Never throws on bad input: it
+   returns ok:false with errors a person can act on, or ok:true with
+   posts ready for rankPosts plus warnings about every fallback used. */
+function parseImportedCsv(text, nowMs) {
+  const now = nowMs || Date.now();
+  const fail = (errors, warnings) => ({ ok: false, errors, warnings: warnings || [], posts: [], columns: [], rowErrors: [] });
+  if (!String(text || "").trim()) {
+    return fail(["No CSV yet. Upload a .csv file or paste CSV text, starting with a header row like: " + CSV_REQUIRED_COLUMNS.join(",") + "."]);
+  }
+  const rows = parseCsvRows(text);
+  if (rows.length < 2) {
+    return fail(["That CSV has a header but no post rows under it. Add at least one row of post numbers and try again."]);
+  }
+  const columns = rows[0].map(normalizeCsvHeader);
+  const present = new Set(columns.filter(Boolean));
+  const missing = CSV_REQUIRED_COLUMNS.filter((c) => !present.has(c));
+  if (missing.length) {
+    return fail([
+      "Missing required column" + (missing.length === 1 ? "" : "s") + ": " + missing.join(", ") + ".",
+      "The first row must name these columns: " + CSV_REQUIRED_COLUMNS.join(", ") + ". Optional columns that sharpen the score: " + CSV_OPTIONAL_COLUMNS.join(", ") + ".",
+      "Your header row was read as: " + rows[0].map((h) => String(h).trim()).filter(Boolean).join(", ") + "."
+    ]);
+  }
+  const warnings = [];
+  const rowErrors = [];
+  const posts = [];
+  const dataRows = rows.slice(1);
+  if (dataRows.length > CSV_MAX_ROWS) {
+    warnings.push("Only the first " + CSV_MAX_ROWS + " rows were scored, out of " + dataRows.length + ". Split the file to score the rest.");
+  }
+  let missingAge = 0;
+  let missingTypical = 0;
+  let missingFollowers = 0;
+  dataRows.slice(0, CSV_MAX_ROWS).forEach((fields, idx) => {
+    const line = idx + 2;
+    const get = (name) => {
+      const at = columns.indexOf(name);
+      return at >= 0 ? String(fields[at] == null ? "" : fields[at]).trim() : "";
+    };
+    const title = get("title").slice(0, 240);
+    const views = parseCsvCount(get("views"));
+    if (!title) { rowErrors.push("Row " + line + " skipped: no title."); return; }
+    if (!views) { rowErrors.push("Row " + line + " skipped: views is empty, zero or unreadable, and views are the divisor for every effort rate."); return; }
+    const countOr = (name) => {
+      const raw = get(name);
+      const n = parseCsvCount(raw);
+      if (n == null && raw !== "") rowErrors.push("Row " + line + ": " + name + " value \"" + raw + "\" could not be read as a number, counted as 0.");
+      return n || 0;
+    };
+    const ageRaw = get("age_hours");
+    const ageHours = parseCsvCount(ageRaw);
+    if (ageHours == null) missingAge++;
+    const typical = parseCsvCount(get("typical_views"));
+    if (!typical) missingTypical++;
+    const followers = parseCsvCount(get("followers"));
+    if (!followers) missingFollowers++;
+    const imageUrl = get("image_url");
+    posts.push({
+      id: "imported-" + (idx + 1),
+      sample: false,
+      sourceKind: "imported",
+      niche: "your imported data",
+      platform: normalizePlatform(get("platform")),
+      creator: (get("creator") || "Creator not in CSV").slice(0, 60),
+      followers: followers || 0,
+      followersKnown: !!followers,
+      caption: title,
+      hook: (get("hook") || title).slice(0, 160),
+      hookType: classifyHook(get("hook") || title),
+      views,
+      likes: countOr("likes"),
+      comments: countOr("replies"),
+      shares: countOr("shares"),
+      saves: countOr("saves"),
+      creatorTypicalViews: typical || views,
+      typicalKnown: !!typical,
+      ageHoursKnown: ageHours != null,
+      postedAt: now - Math.max(0.5, ageHours == null ? 24 : ageHours) * 3600000,
+      tags: get("tags") ? get("tags").split(/[\s;]+/).filter(Boolean).slice(0, 6) : [],
+      imageUrl: /^https?:\/\//i.test(imageUrl) ? imageUrl : "",
+      bestWindow: ""
+    });
+  });
+  if (!posts.length) {
+    return fail(["No usable post rows. Every row was skipped, see the row notes."], rowErrors);
+  }
+  if (missingAge) warnings.push(missingAge + " post" + (missingAge === 1 ? " has" : "s have") + " no age_hours, so freshness used a neutral 24 hours for " + (missingAge === 1 ? "it" : "them") + ".");
+  if (missingTypical) warnings.push(missingTypical + " post" + (missingTypical === 1 ? " has" : "s have") + " no typical_views, so the outlier part scored neutral for " + (missingTypical === 1 ? "it" : "them") + " instead of guessing a creator average.");
+  if (missingFollowers) warnings.push(missingFollowers + " post" + (missingFollowers === 1 ? " has" : "s have") + " no followers, so no small creator bonus was given for " + (missingFollowers === 1 ? "it" : "them") + ".");
+  if (rowErrors.length) warnings.push(rowErrors.length + " row note" + (rowErrors.length === 1 ? "" : "s") + " below. Skipped rows are not on the board.");
+  return { ok: true, errors: [], warnings, posts, columns: [...present], rowErrors };
+}
+
+/* Board summary for imported data: counts and rates computed from the
+   ranked posts themselves, so the header numbers trace to the file. */
+function importedSummary(ranked) {
+  const posts = ranked || [];
+  const totalViews = posts.reduce((s, p) => s + (p.views || 0), 0);
+  const rate = (key) => totalViews ? Math.round((posts.reduce((s, p) => s + (p[key] || 0), 0) / totalViews) * 1000) / 10 : 0;
+  const scores = posts.map((p) => p.score.total).sort((a, b) => a - b);
+  const medianScore = scores.length ? scores[Math.floor(scores.length / 2)] : 0;
+  return {
+    count: posts.length,
+    totalViews,
+    medianScore,
+    topScore: posts.length ? posts[0].score.total : 0,
+    saveRatePct: rate("saves"),
+    shareRatePct: rate("shares"),
+    replyRatePct: rate("comments"),
+    platforms: [...new Set(posts.map((p) => platformLabel(p.platform)))]
+  };
+}
+
+/* Brief from the top three imported posts. Rule based, not AI: it names
+   the actual titles, creators and rates that earned the top spots, so
+   every line can be checked against the board above it. */
+function importedBrief(ranked) {
+  const top = (ranked || []).slice(0, 3);
+  if (!top.length) return null;
+  const hooks = {};
+  top.forEach((p) => { hooks[p.hookType] = (hooks[p.hookType] || 0) + 1; });
+  const hookType = Object.entries(hooks).sort((a, b) => b[1] - a[1])[0][0];
+  const platforms = [...new Set(top.map((p) => platformLabel(p.platform)))];
+  const pctOf = (p, key) => Math.round(((p[key] || 0) / Math.max(1, p.views)) * 1000) / 10;
+  const avg = (key) => Math.round((top.reduce((s, p) => s + pctOf(p, key), 0) / top.length) * 10) / 10;
+  const signals = [
+    { key: "saves", label: "Saves", rate: avg("saves") },
+    { key: "shares", label: "Shares", rate: avg("shares") },
+    { key: "comments", label: "Replies", rate: avg("comments") }
+  ].sort((a, b) => b.rate - a.rate);
+  const tags = [...new Set(top.flatMap((p) => p.tags || []))].slice(0, 4);
+  const first = top[0];
+  return {
+    source: "imported",
+    hookType,
+    platforms,
+    tags,
+    saveRatePct: avg("saves"),
+    shareRatePct: avg("shares"),
+    replyRatePct: avg("comments"),
+    strongestSignal: signals[0].label,
+    basedOn: top.map((p) => p.id),
+    basedOnTitles: top.map((p) => p.caption),
+    ideas: [
+      "Your top post, \"" + first.caption + "\" by " + first.creator + ", scored " + first.score.total + "/100 on " + formatCount(first.views) + " views. Open your next post with the same " + hookType.toLowerCase() + " shape in the first two seconds. Borrow the shape, never the post.",
+      signals[0].label + " are carrying your top three at " + signals[0].rate + "% of views, ahead of " + signals[1].label.toLowerCase() + " at " + signals[1].rate + "% and " + signals[2].label.toLowerCase() + " at " + signals[2].rate + "%. Build the middle to earn more of that: one checklist, one price, one mistake to avoid." + (tags.length ? " Keep the tags your top posts already use: " + tags.join(" ") + "." : ""),
+      "Post it where your top three already work, " + platforms.join(", ") + ", then reply to the first ten comments inside one hour. Export the numbers after a day, import the new CSV here, and check whether the score moved. That loop is the product."
+    ]
+  };
+}
+
+/* Template the user can download, fill in and re-import. The example
+   rows are invented and say so in their titles, so nobody mistakes the
+   template for real posts. One title carries a quoted comma on purpose,
+   to show the format survives real captions. */
+function sampleCsvTemplate() {
+  return [
+    "title,creator,platform,views,saves,shares,replies,followers,age_hours,typical_views",
+    "\"Example post, replace me: three cuts, one winner\",@yourhandle,TikTok,42100,2640,1180,412,18400,9,9800",
+    "\"Example post, replace me: the caption style with receipts\",@yourhandle,X,28600,1710,940,388,9200,14,7400",
+    "\"Example post, replace me: huge reach, thin saves\",@bigaccount,TikTok,1900000,3400,2100,1200,2400000,20,1750000",
+    "\"Example post, replace me: small post people kept sending\",@smallaccount,Instagram,19800,980,390,264,31000,26,11200",
+    ""
+  ].join("\n");
+}
+
+const api = { PLATFORM_COST, PLATFORM_LABEL, SCORE_WEIGHTS, CSV_REQUIRED_COLUMNS, CSV_OPTIONAL_COLUMNS, CSV_MAX_ROWS, clamp, formatCount, sourceLabel, scorePost, rankPosts, filterByTopic, normalizeNiche, nicheSlug, hashSeed, sampleBoardForNiche, boardForNiche, patternBrief, sweepCost, shareText, makeSavedBoard, upsertSavedBoard, removeSavedBoard, parseSavedBoards, normalizeAlertPrefs, parseAlertPrefs, alertMatches, backtestSample, parseCsvRows, parseCsvCount, normalizePlatform, platformLabel, classifyHook, parseImportedCsv, importedSummary, importedBrief, sampleCsvTemplate };
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 if (typeof window !== "undefined") window.LoopbreakCore = api;

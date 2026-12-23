@@ -438,7 +438,7 @@ footer{
 }
 #toast{
   position:fixed;left:50%;bottom:22px;z-index:90;
-  transform:translate(-50%,90px);
+  transform:translate(-50%,calc(100% + 44px));
   background:linear-gradient(135deg,var(--emerald2),var(--lime));color:#032117;
   font-weight:850;padding:13px 19px;border-radius:999px;
   box-shadow:0 18px 42px rgba(0,0,0,.45),0 0 28px rgba(0,229,138,.35);
@@ -782,3 +782,140 @@ html[data-theme="light"] .menuList a:hover{background:#e7f7ee}
 html[data-theme="light"] .menuIcon{background:#e7f7ee;border-color:#cfe5d8;color:#047857}
 html[data-theme="light"] .menuList a .menuChevron{color:#7d968b}
 .menuList a .menuIcon svg{color:inherit}
+
+/* ---------- CSV import, your imported data ---------- */
+.visuallyHidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.importGrid{display:grid;gap:14px}
+.dropZone{
+  display:grid;justify-items:center;gap:6px;text-align:center;
+  border:1.5px dashed var(--line-strong);border-radius:20px;padding:24px 18px;
+  background:var(--inset);transition:border-color .18s ease,background .18s ease;
+}
+.dropZone svg{width:34px;height:34px;color:var(--emerald2)}
+.dropZone strong{font-size:17px}
+.dropZone span{color:var(--muted);font-size:13.5px}
+.dropZone.dragging{border-color:var(--emerald);background:rgba(0,229,138,.1)}
+.fileBtn{margin-top:8px;cursor:pointer}
+.dropZone .fineprint{margin:4px 0 0}
+.pasteBox{display:grid;gap:9px;align-content:start}
+.pasteBox textarea{
+  width:100%;resize:vertical;min-height:132px;
+  background:var(--inset);color:var(--text);
+  border:1px solid var(--line-strong);border-radius:16px;padding:13px 14px;
+  font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+.pasteBox textarea::placeholder{color:var(--faint)}
+.importActions{display:flex;gap:9px;flex-wrap:wrap}
+.columnSpec{margin-top:16px;border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--inset)}
+.columnSpec p{margin:0 0 7px;color:var(--muted);font-size:14px}
+.columnSpec p:last-child{margin-bottom:0}
+.columnSpec strong{color:var(--text)}
+.columnSpec code{font:12.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--emerald2);overflow-wrap:anywhere}
+.importError,.importOk{margin-top:16px;border-radius:16px;padding:16px 18px;font-size:14.5px}
+.importError{border:1px solid rgba(255,122,24,.55);background:rgba(255,122,24,.09);color:#ffe3cd}
+.importOk{border:1px solid var(--line-strong);background:rgba(0,229,138,.08);color:#d9f2e7}
+.importError p,.importOk p{margin:7px 0 0}
+.importError ul,.importOk ul{margin:9px 0 0;padding-left:19px}
+.importError li,.importOk li{margin:4px 0}
+.rowNotes{margin-top:10px}
+.rowNotes summary{cursor:pointer;font-weight:800}
+.importedBanner{
+  display:grid;align-items:end;
+  background:
+    radial-gradient(420px 220px at 96% -30%,rgba(201,242,78,.5) 0,transparent 60%),
+    linear-gradient(135deg,#047857,#0aa58c 55%,#65a30d);
+  color:#fff;
+}
+.bannerStats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:20px 18px 16px}
+.bannerStats strong{display:block;font-size:clamp(21px,5.4vw,32px);line-height:1.05;letter-spacing:-.02em}
+.bannerStats span{display:block;font-size:10.5px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.85);margin-top:4px}
+.briefDataThumb{
+  display:grid;place-items:center;align-content:center;gap:2px;height:96px;color:#fff;
+  background:linear-gradient(135deg,#047857,#65a30d);
+}
+.briefDataThumb strong{font-size:34px;line-height:1}
+.briefDataThumb span{font-size:10px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.85)}
+.callDataThumb{
+  display:grid;place-items:center;align-content:center;gap:2px;flex:none;
+  width:96px;height:128px;border-radius:16px;color:#fff;
+  background:linear-gradient(160deg,#047857,#65a30d);
+}
+.callDataThumb strong{font-size:40px;line-height:1}
+.callDataThumb span{font-size:10px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.85)}
+@media(min-width:760px){.importGrid{grid-template-columns:1fr 1.25fr}}
+@media(max-width:430px){
+  .bannerStats{grid-template-columns:repeat(2,1fr);padding:34px 16px 14px}
+  .briefDataThumb{height:74px}
+  .importActions .primaryBtn,.importActions .ghostBtn{flex:1}
+}
+
+/* ---------- What's real table, FAQ, roadmap ---------- */
+.realTable{width:100%;border-collapse:collapse;font-size:14.5px}
+.realTable th,.realTable td{text-align:left;vertical-align:top;padding:13px 10px;border-bottom:1px solid var(--line)}
+.realTable th{color:var(--faint);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.realTable td{color:var(--muted);line-height:1.55}
+.realTable td strong{color:var(--text)}
+.statusPill{
+  display:inline-block;white-space:nowrap;border-radius:999px;padding:4px 11px;
+  font-size:11px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;border:1px solid;
+}
+.statusReal{color:var(--emerald2);border-color:var(--line-strong);background:rgba(0,229,138,.09)}
+.statusSample{color:var(--gold);border-color:rgba(245,196,81,.5);background:rgba(245,196,81,.08)}
+.statusOwner{color:var(--orange2);border-color:rgba(255,160,46,.55);background:rgba(255,122,24,.09)}
+.realSub{font-size:21px;letter-spacing:-.015em;margin:28px 0 13px}
+.faqList{display:grid;gap:9px}
+.faqList details{border:1px solid var(--line);border-radius:16px;background:var(--inset);overflow:hidden}
+.faqList summary{
+  display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;
+  padding:14px 16px;font-weight:850;font-size:15px;
+}
+.faqList summary::-webkit-details-marker{display:none}
+.faqList summary::after{content:"+";margin-left:auto;font-size:20px;font-weight:800;color:var(--emerald2);flex:none}
+.faqList details[open] summary::after{content:"-"}
+.faqList p{margin:0;padding:0 16px 15px;color:var(--muted);font-size:14.5px;line-height:1.6}
+.roadmap{margin:0;padding:0;list-style:none;display:grid;gap:9px;counter-reset:road}
+.roadmap li{
+  position:relative;border:1px solid var(--line);border-radius:16px;background:var(--inset);
+  padding:14px 16px 14px 54px;color:var(--muted);font-size:14.5px;line-height:1.6;
+}
+.roadmap li::before{
+  counter-increment:road;content:counter(road);
+  position:absolute;left:14px;top:13px;width:27px;height:27px;border-radius:50%;
+  display:grid;place-items:center;font-weight:900;font-size:13px;
+  color:#032117;background:linear-gradient(135deg,var(--emerald2),var(--lime));
+}
+.roadmap strong{color:var(--text)}
+@media(max-width:560px){
+  .realTable thead{display:none}
+  .realTable tr{display:block;padding:13px 2px;border-bottom:1px solid var(--line)}
+  .realTable td{display:block;border-bottom:0;padding:3px 4px}
+  .realTable td:first-child{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+}
+
+/* ---------- Import and what's real, white light mode ---------- */
+html[data-theme="light"] .importer,html[data-theme="light"] .real{background:#fff;border-color:#dcebe2;box-shadow:0 20px 48px rgba(12,60,42,.09)}
+html[data-theme="light"] .dropZone{background:#f8fcf9;border-color:#a9dfc2}
+html[data-theme="light"] .dropZone svg{color:#047857}
+html[data-theme="light"] .dropZone span{color:#47665a}
+html[data-theme="light"] .dropZone.dragging{background:#e7f7ee;border-color:#00a86b}
+html[data-theme="light"] .pasteBox textarea{background:#fff;color:#0c1f18;border-color:#a9dfc2}
+html[data-theme="light"] .pasteBox textarea::placeholder{color:#7d968b}
+html[data-theme="light"] .columnSpec{background:#f8fcf9;border-color:#dcebe2}
+html[data-theme="light"] .columnSpec p{color:#47665a}
+html[data-theme="light"] .columnSpec strong{color:#0c1f18}
+html[data-theme="light"] .columnSpec code{color:#047857}
+html[data-theme="light"] .importError{background:#fff7ed;border-color:#fdba74;color:#7c2d12}
+html[data-theme="light"] .importOk{background:#e7f7ee;border-color:#a9dfc2;color:#23443a}
+html[data-theme="light"] .realTable th{color:#6b857a}
+html[data-theme="light"] .realTable th,html[data-theme="light"] .realTable td{border-bottom-color:#dcebe2}
+html[data-theme="light"] .realTable td{color:#47665a}
+html[data-theme="light"] .realTable td strong{color:#0c1f18}
+html[data-theme="light"] .statusReal{color:#047857;border-color:#a9dfc2;background:#e7f7ee}
+html[data-theme="light"] .statusSample{color:#b45309;border-color:#fcd34d;background:#fffbeb}
+html[data-theme="light"] .statusOwner{color:#c2410c;border-color:#fdba74;background:#fff7ed}
+html[data-theme="light"] .faqList details,html[data-theme="light"] .roadmap li{background:#f8fcf9;border-color:#dcebe2}
+html[data-theme="light"] .faqList summary{color:#0c1f18}
+html[data-theme="light"] .faqList summary::after{color:#047857}
+html[data-theme="light"] .faqList p,html[data-theme="light"] .roadmap li{color:#47665a}
+html[data-theme="light"] .roadmap strong{color:#0c1f18}
+@media(max-width:560px){html[data-theme="light"] .realTable tr{border-bottom-color:#dcebe2}}

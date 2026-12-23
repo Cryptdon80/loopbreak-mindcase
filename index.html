@@ -46,19 +46,21 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
   </form>
-  <p class="menuLive"><span class="liveDot" aria-hidden="true"></span>Sample data only</p>
+  <p class="menuLive"><span class="liveDot" aria-hidden="true"></span>Sample, or your own CSV</p>
   <nav aria-label="Sections">
     <ul class="menuList">
       <li><a href="#top"><span class="menuWord">Home</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#import"><span class="menuWord">Import</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
       <li><a href="#boardSection"><span class="menuWord">Board</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
       <li><a href="#brief"><span class="menuWord">Brief</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
       <li><a href="#saved"><span class="menuWord">Saved</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
       <li><a href="#call"><span class="menuWord">Your call</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
       <li><a href="#backtest"><span class="menuWord">Backtest</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
       <li><a href="#cost"><span class="menuWord">Cost</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#real"><span class="menuWord">What's real</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
     </ul>
   </nav>
-  <p class="menuFine">Demo posts only. Live boards will use public post data.</p>
+  <p class="menuFine">Sample boards by default. Import a CSV to score your own posts. Live platform data is not connected yet.</p>
 </aside>
 
 <main id="top">
@@ -82,7 +84,7 @@
         </button>
       </form>
       <div class="chips" id="chips" aria-label="Popular niches"></div>
-      <p class="fineprint heroFine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 3 8.4 7 10 4-1.6 7-5.4 7-10V6l-7-3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>No login. No card. Sample data in this prototype, labelled as sample. Each niche builds its own sample board, so try two niches and compare. Live boards will use public post data only.</span></p>
+      <p class="fineprint heroFine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 3 8.4 7 10 4-1.6 7-5.4 7-10V6l-7-3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>No login. No card. Sample boards are labelled as sample. Or import your own CSV below and score your real posts in this browser. Nothing is uploaded. Live platform data is not connected yet.</span></p>
     </div>
   </section>
 
@@ -100,15 +102,52 @@
     <article class="statCard statGold"><img class="statImg" src="assets/thumbs/motivation-clip.jpg" alt="Runner at sunrise" loading="lazy"><small>Signal 04</small><strong>Views x0</strong><span>Reach is the thing we are correcting for.</span></article>
   </section>
 
+
+  <section class="importer panel" id="import" aria-labelledby="importTitle">
+    <div class="sectionHead">
+      <div>
+        <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>01 / Your numbers</p>
+        <h2 id="importTitle">Score your own posts</h2>
+        <p>Upload or paste a CSV of posts you already have numbers for. Loopbreak scores them with the same weights as the sample board: saves, shares and replies per view, outlier against your typical post, and freshness. Views alone score zero. The file is parsed in this browser and never uploaded.</p>
+      </div>
+      <span class="pill pillSoft">Your imported data</span>
+    </div>
+    <div class="importGrid">
+      <div class="dropZone" id="dropZone">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <strong>Drop a .csv file here</strong>
+        <span>or pick one from your device</span>
+        <label class="primaryBtn fileBtn" for="csvFile">Choose CSV file</label>
+        <input class="visuallyHidden" id="csvFile" type="file" accept=".csv,text/csv,text/plain">
+        <p class="fineprint" id="csvFileName">No file chosen. Up to 500 rows are scored.</p>
+      </div>
+      <div class="pasteBox">
+        <label for="csvText"><strong>Or paste CSV text</strong></label>
+        <textarea id="csvText" rows="7" spellcheck="false" placeholder="title,creator,platform,views,saves,shares,replies,followers,age_hours,typical_views"></textarea>
+        <div class="importActions">
+          <button class="primaryBtn" id="scoreCsvBtn" type="button">Score my CSV</button>
+          <button class="ghostBtn" id="sampleCsvBtn" type="button">Download sample CSV</button>
+          <button class="ghostBtn" id="clearImportBtn" type="button" hidden>Back to sample board</button>
+        </div>
+      </div>
+    </div>
+    <div class="columnSpec">
+      <p><strong>Required columns:</strong> <code>title, views, saves, shares, replies</code></p>
+      <p><strong>Optional, they sharpen the score:</strong> <code>creator, platform, likes, followers, age_hours, typical_views, hook, tags, image_url</code></p>
+      <p class="fineprint">Quoted titles with commas are fine. Counts like 12,400 and 12.4k are read as numbers. Missing optional columns are named in the result, never guessed silently. The sample CSV has invented example rows, labelled as examples in their titles.</p>
+    </div>
+    <div id="importResult" aria-live="polite"></div>
+  </section>
+
   <section class="boardWrap dashboard" id="boardSection" aria-labelledby="boardTitle">
     <div class="dashBar" aria-hidden="true">
       <span class="dashDots"><i></i><i></i><i></i></span>
       <span class="dashName">Loopbreak board</span>
-      <span class="dashLive"><span class="liveDot"></span>Sample</span>
+      <span class="dashLive"><span class="liveDot"></span><span id="dashMode">Sample</span></span>
     </div>
     <div class="sectionHead">
       <div>
-        <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>01 / The board</p>
+        <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>02 / The board</p>
         <h2 id="boardTitle">Buried Gold board</h2>
         <p id="boardSub">Ranked by effort, not reach.</p>
       </div>
@@ -127,9 +166,9 @@
   <section class="brief panel" id="brief" aria-labelledby="briefTitle">
     <div class="sectionHead">
       <div>
-        <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>02 / Next post</p>
+        <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>03 / Next post</p>
         <h2 id="briefTitle">Your next post brief</h2>
-        <p>Built from the top three buried posts. Copy the pattern, never the post.</p>
+        <p id="briefSub">Built from the top three buried posts. Copy the pattern, never the post.</p>
       </div>
       <button class="ghostBtn" id="copyBriefBtn" type="button">Copy brief</button>
     </div>
@@ -139,7 +178,7 @@
   <section class="saved panel" id="saved" aria-labelledby="savedTitle">
     <div class="sectionHead">
       <div>
-        <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>03 / On this device</p>
+        <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>04 / On this device</p>
         <h2 id="savedTitle">Saved boards and alerts</h2>
         <p>Save a board to reopen it later, and set a score threshold for local alerts. Both live in this browser on this device only. Nothing is emailed, pushed or messaged to anyone.</p>
       </div>
@@ -170,7 +209,7 @@
   </section>
 
   <section class="call panel" id="call" aria-labelledby="callTitle">
-    <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>04 / Make the call</p>
+    <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>05 / Make the call</p>
     <h2 id="callTitle">Make a breakout call</h2>
     <p>Pick one buried post you believe breaks out in seven days. Share the card, come back, and see if you read the feed better than the feed read itself.</p>
     <div id="callBody" class="callBody"></div>
@@ -184,7 +223,7 @@
   <section class="backtest panel" id="backtest" aria-labelledby="backtestTitle">
     <div class="sectionHead">
       <div>
-        <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>05 / Sample check</p>
+        <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>06 / Sample check</p>
         <h2 id="backtestTitle">Sample backtest</h2>
         <p>How the score would have done on this niche's sample posts, using invented sample outcomes seven days later. Sample backtest only: not live data, not a prediction, and no promise about any real post.</p>
       </div>
@@ -194,15 +233,58 @@
   </section>
 
   <section class="cost panel" id="cost" aria-labelledby="costTitle">
-    <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>06 / Real users</p>
+    <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>07 / Real users</p>
     <h2 id="costTitle">Built to survive real users</h2>
-    <p>One live sweep pulls a capped set of public posts through Mindcase, then the board is cached per topic for six hours. A thousand people reading one board cost the same as one person building it.</p>
+    <p>Mindcase is not connected in this build, and no API key has been used. This is the planned live route: one capped sweep of public posts per topic through Mindcase, cached for six hours, so a thousand people reading one board cost the same as one person building it. Connecting it is an owner step, with the key held on a server, never in browser code.</p>
     <div id="costBody"></div>
+  </section>
+
+  <section class="real panel" id="real" aria-labelledby="realTitle">
+    <div class="sectionHead">
+      <div>
+        <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>08 / No dressing up</p>
+        <h2 id="realTitle">What's real</h2>
+        <p>What runs for real in this build, what is sample, and what still needs the owner. If a row says sample, treat every number in it as invented.</p>
+      </div>
+    </div>
+    <table class="realTable">
+      <thead><tr><th>Part</th><th>Status</th><th>What it means</th></tr></thead>
+      <tbody>
+        <tr><td><strong>CSV import and scoring</strong></td><td><span class="statusPill statusReal">Real now</span></td><td>Your file or pasted text is parsed in this browser, scored with the weights on each card, and ranked as Your imported data. Nothing is uploaded, stored on a server, or sent anywhere.</td></tr>
+        <tr><td><strong>Score maths and breakdown</strong></td><td><span class="statusPill statusReal">Real now</span></td><td>One set of weights in the code: saves x3, shares x2.5, replies x2, likes x0.4, views x0, plus outlier, velocity and small creator parts. Every card shows its inputs and points so you can check the sum.</td></tr>
+        <tr><td><strong>Brief from the top three</strong></td><td><span class="statusPill statusReal">Real now</span></td><td>Rule based, not AI. It reads the top three ranked posts, sample or imported, and names the titles, creators and rates it used.</td></tr>
+        <tr><td><strong>Saved boards, alerts, breakout call</strong></td><td><span class="statusPill statusReal">Real now</span></td><td>Stored in this browser on this device only. Alerts are an on screen check against your threshold. No email, push or message is sent to anyone.</td></tr>
+        <tr><td><strong>Niche sample boards</strong></td><td><span class="statusPill statusSample">Sample</span></td><td>Invented posts, creators and numbers, built per niche so you can see the ranking work. Photos are sample previews, not the named creators or posts.</td></tr>
+        <tr><td><strong>Sample backtest</strong></td><td><span class="statusPill statusSample">Sample</span></td><td>Invented outcomes seven days later. It checks the scoring shape on made up history. It is not live data and not a prediction.</td></tr>
+        <tr><td><strong>Live platform boards via Mindcase</strong></td><td><span class="statusPill statusOwner">Owner step</span></td><td>Mindcase is not connected and no API key has been used. Live boards need the owner to connect Mindcase on a server, cap rows per sweep, and cache boards per topic, as costed above.</td></tr>
+        <tr><td><strong>Accounts, payments, email alerts</strong></td><td><span class="statusPill statusOwner">Owner step</span></td><td>Not built. There is no login, no card, and no way for this page to message you. Anything like that needs the owner to add it with consent first.</td></tr>
+        <tr><td><strong>Deployment and submission</strong></td><td><span class="statusPill statusOwner">Owner step</span></td><td>Not deployed and not submitted. This is a local static build until the owner puts it on a public link and enters it.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 class="realSub">Questions people will ask</h3>
+    <div class="faqList">
+      <details><summary>Is my CSV uploaded anywhere?</summary><p>No. The file is read by your browser and scored on this page. Close the tab and the imported board is gone. If you want to keep it, keep your CSV and import it again.</p></details>
+      <details><summary>Why do views score zero?</summary><p>Views are the thing the feed already rewards, so they are the divisor, not the prize. A post with a million views and thin saves ranks below a small post people keep saving, sharing and replying to. That gap is the buried gold.</p></details>
+      <details><summary>What columns does my CSV need?</summary><p>Required: title, views, saves, shares, replies. Optional columns that sharpen the score: creator, platform, likes, followers, age_hours, typical_views, hook, tags, image_url. Common aliases like comments for replies and bookmarks for saves are accepted.</p></details>
+      <details><summary>What if I do not know typical_views or age_hours?</summary><p>Leave them out. The outlier part then scores neutral instead of guessing your average, freshness uses a neutral 24 hours, and the result names every fallback it used. Add the real numbers and the score gets sharper.</p></details>
+      <details><summary>Are the niche boards real posts?</summary><p>No. They are sample boards with invented posts, labelled as sample on the board and on every card. Import a CSV to see your own numbers ranked instead.</p></details>
+      <details><summary>Does a high score guarantee a breakout?</summary><p>No. The score reads effort signals that usually travel with breakouts, saves, shares and replies per view, but no score can promise what a feed does next. The breakout call is a game against that uncertainty, not a forecast.</p></details>
+      <details><summary>When do live boards arrive?</summary><p>When the owner connects Mindcase on a server with capped, cached sweeps of public post data. Until then, sample boards and your own CSV are the honest routes, and this page says so.</p></details>
+    </div>
+
+    <h3 class="realSub">Roadmap</h3>
+    <ol class="roadmap">
+      <li><strong>Now, in this build.</strong> Sample niche boards, CSV import scored locally, score breakdown on every card, brief from the top three, saved boards and local alerts on this device.</li>
+      <li><strong>Next, owner step.</strong> Connect Mindcase server side, capped rows per topic, boards cached for six hours, live rows labelled with platform, creator and age. Sample labels stay until live rows replace them.</li>
+      <li><strong>Then.</strong> Save imported boards on the device, track breakout calls against real numbers a week later, and let people re-import a fresh CSV to see scores move.</li>
+      <li><strong>Later, only with consent.</strong> Accounts and email alerts for people who ask for them. No bought engagement, no private accounts, no scraping behind a login, at any step.</li>
+    </ol>
   </section>
 </main>
 
 <footer>
-  <p>Loopbreak prototype for Break the Feed by Mindcase. Sample data only in this build. Post photos and avatars are sample previews, not the creators or posts named. Not submitted, not deployed, no API key used.</p>
+  <p>Loopbreak prototype for Break the Feed by Mindcase. Sample boards by default, labelled as sample. Imported CSVs are your imported data, scored in your browser and never uploaded. Post photos and avatars on sample cards are sample previews, not the creators or posts named. Mindcase is not connected. Not submitted, not deployed, no API key used.</p>
   <p>Public post data only. No private accounts, no bought engagement, no scraping behind a login.</p>
 </footer>
 
