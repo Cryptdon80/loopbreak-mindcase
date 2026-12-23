@@ -783,3 +783,30 @@ run(startNiche);
 // Deep link: land on the super section when the link asks for it.
 if (location.hash === "#super") setTimeout(() => { const el = document.getElementById("super"); if (el) { document.documentElement.style.scrollBehavior = "auto"; window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 70); } }, 1200);
 
+// Super cycle 2 wiring: data quality, share kit, digest.
+(function () {
+  function renderSuper2() {
+    if (!state.ranked.length || !$("qualityOut")) return;
+    const q = C.dataQualityReport(state.ranked);
+    $("qualityOut").innerHTML = '<p><span class="super2Score">' + q.score + '/100</span> data quality across '
+      + q.rows + ' rows, ' + q.completeness + '% complete.</p><p>' + esc(q.verdict) + '</p>'
+      + q.fixes.map((f) => '<div class="super2Row"><span>' + esc(f) + '</span></div>').join("")
+      + '<p class="fineprint">' + esc(q.limit) + '</p>';
+    const kit = C.shareKit(state.ranked, state.mode === "imported" ? "your imported" : state.topic);
+    const digest = C.digestBuilder(state.ranked, state.alertPrefs.threshold);
+    $("shareOut").innerHTML = '<p><b>' + digest.flagged + ' of ' + digest.total + '</b> posts cross the flag line at '
+      + digest.threshold + '. Post draft is ' + kit.chars + ' characters.</p><pre class="fineprint" style="white-space:pre-wrap">'
+      + esc(kit.post) + '</pre><p class="fineprint">' + esc(kit.note) + '</p>';
+    $("shareCopyBtn").onclick = () => copyText(kit.post, "Post draft copied. Edit it before posting.");
+    $("digestBtn").onclick = () => {
+      const blob = new Blob([digest.text], { type: "text/markdown" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = "loopbreak-digest.md"; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      $("shareMsg").textContent = "Digest downloaded. Sample or imported rows only, limits inside.";
+    };
+  }
+  const prevRenderBoard = renderBoard;
+  renderBoard = function () { prevRenderBoard(); renderSuper2(); };
+  renderSuper2();
+})();

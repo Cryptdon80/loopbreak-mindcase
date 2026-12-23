@@ -293,6 +293,23 @@
       <p class="fineprint" id="superMsg" aria-live="polite"></p>
     </article>
   </div>
+  <div class="superGrid" style="margin-top:14px">
+    <article class="superCard super2Card">
+      <h3>Data quality check</h3>
+      <p class="fineprint">Before you trust a rank, check the rows under it. Gaps, duplicates and impossible counts are named, not hidden.</p>
+      <div id="qualityOut" aria-live="polite"></div>
+    </article>
+    <article class="superCard super2Card">
+      <h3>Share kit and digest</h3>
+      <p class="fineprint">A post draft and a digest from the current board. Copy them, edit them, post them yourself. Nothing is sent for you.</p>
+      <div id="shareOut" aria-live="polite"></div>
+      <div class="superBtns">
+        <button type="button" class="primaryBtn" id="shareCopyBtn">Copy post draft</button>
+        <button type="button" class="primaryBtn" id="digestBtn">Download digest</button>
+      </div>
+      <p class="fineprint" id="shareMsg" aria-live="polite"></p>
+    </article>
+  </div>
 </section>
 
 <section class="cost panel" id="cost" aria-labelledby="costTitle">
@@ -362,6 +379,7 @@
           <li><strong>CSV import.</strong> Upload or paste a CSV and it is parsed in this browser, never uploaded. Required columns are title, views, saves, shares and replies. Aliases and missing optional columns are named, not guessed silently.</li>
           <li><strong>Real scoring.</strong> Imported and sample posts use the same weights: saves x3, shares x2.5, replies x2, likes x0.4 capped, views x0, plus outlier, velocity and small creator parts. Each card breakdown shows the inputs, points and safeguards behind its score.</li>
           <li><strong>Anti-gaming safeguards.</strong> Tiny view counts shrink for confidence, signals above views are clamped, likes alone cannot carry a post, identical bot like signals and duplicate rows shrink, an untrusted typical view count earns little outlier credit, and age and velocity rules stop old or future dated posts claiming freshness.</li>
+          <li><strong>Data quality, share kit and digest.</strong> Rows on the board are checked for gaps, duplicates and impossible counts with fixes named. A post draft and a digest are built from the current board and flag line for the owner to copy or download. Nothing is posted or sent.</li>
           <li><strong>Calibration.</strong> Marked breakouts are swept across flag lines with precision, recall and F1, and the best line can be applied in one tap. The calibration code is real and tested. Sample marks are invented, as stated in the next state.</li>
         </ul>
       </article>

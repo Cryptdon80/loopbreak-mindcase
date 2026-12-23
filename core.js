@@ -1243,6 +1243,66 @@ function swipeFileMarkdown(ranked, label) {
   return lines.join("\n");
 }
 
-const api = { PLATFORM_COST, PLATFORM_LABEL, SCORE_WEIGHTS, SCORE_SAFEGUARDS, SCORE_BANDS, FLAG_THRESHOLD, scoreBand, flagThresholdContext, validateFlagThreshold, normalizeFlagThreshold, bandCounts, flaggedSummary, smallCreatorPoints, CSV_REQUIRED_COLUMNS, CSV_OPTIONAL_COLUMNS, CSV_MAX_ROWS, clamp, formatCount, sourceLabel, scorePost, rankPosts, filterByTopic, normalizeNiche, nicheSlug, hashSeed, sampleBoardForNiche, boardForNiche, patternBrief, sweepCost, shareText, makeSavedBoard, upsertSavedBoard, removeSavedBoard, parseSavedBoards, normalizeAlertPrefs, parseAlertPrefs, alertMatches, backtestSample, sensitivityBacktest, parseCsvRows, parseCsvCount, normalizePlatform, platformLabel, classifyHook, parseImportedCsv, importedSummary, importedBrief, sampleCsvTemplate, medianOf, outlierClass, creatorBaselines, calibrateThreshold, hookLeaderboard, boardCsv, swipeFileMarkdown };
+// Super cycle 2: data quality, share kit, digest. Local only, Mindcase not connected.
+function dataQualityReport(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  const seen = new Map(); let duplicates = 0;
+  const missing = { caption: 0, creator: 0, views: 0, saves: 0, shares: 0, replies: 0, typicalViews: 0, age: 0 };
+  let impossible = 0;
+  list.forEach((p) => {
+    if (!p || !String(p.caption || "").trim()) missing.caption += 1;
+    if (!p || !String(p.creator || "").trim()) missing.creator += 1;
+    if (!p || !(p.views > 0)) missing.views += 1;
+    if (!p || !(p.saves >= 0)) missing.saves += 1;
+    if (!p || !(p.shares >= 0)) missing.shares += 1;
+    if (!p || !((p.comments ?? p.replies) >= 0)) missing.replies += 1;
+    if (!p || !(p.creatorTypicalViews > 0)) missing.typicalViews += 1;
+    if (!p || !(p.postedAt > 0 || p.ageHours >= 0)) missing.age += 1;
+    if (p && p.views > 0 && (p.saves > p.views || p.shares > p.views)) impossible += 1;
+    const key = String((p && p.caption) || "").trim().toLowerCase() + "|" + String((p && p.creator) || "").toLowerCase();
+    if (key !== "|") { if (seen.has(key)) duplicates += 1; else seen.set(key, 1); }
+  });
+  const cells = list.length * 6;
+  const gaps = missing.caption + missing.creator + missing.views + missing.saves + missing.shares + missing.replies;
+  const completeness = cells ? Math.round((1 - gaps / cells) * 1000) / 10 : 0;
+  const score = Math.max(0, Math.round(completeness - duplicates * 4 - impossible * 6));
+  const fixes = [];
+  if (missing.typicalViews) fixes.push(missing.typicalViews + " rows have no typical views, so outlier scoring stays neutral for them.");
+  if (missing.age) fixes.push(missing.age + " rows have no age, so freshness uses the neutral fallback.");
+  if (duplicates) fixes.push(duplicates + " duplicate caption and creator rows shrink each other in scoring.");
+  if (impossible) fixes.push(impossible + " rows claim more saves or shares than views and get clamped.");
+  if (!fixes.length && list.length) fixes.push("No gaps found in the rows handed to the check.");
+  if (!list.length) fixes.push("No rows yet. Import a CSV or use the sample board.");
+  return { rows: list.length, completeness, score, duplicates, impossible, missing, fixes,
+    verdict: !list.length ? "Nothing to check yet." : score >= 85 ? "Board ready. The ranking rests on complete rows."
+      : score >= 60 ? "Usable, with named gaps. Fix the list below before trusting fine rank differences."
+      : "Thin data. Treat ranks as a rough sort until the gaps close.",
+    limit: "Checks rows already on this page. Mindcase is not connected, so no live sweep was run." };
+}
+function shareKit(ranked, topic) {
+  const top = (ranked || []).slice(0, 3);
+  const label = String(topic || "this niche").trim() || "this niche";
+  const lines = top.map((p, i) => (i + 1) + ". " + p.caption + " (" + p.creator + ", score " + (p.score ? p.score.total : "?") + "/100, " + formatCount(p.views) + " views)");
+  const post = "The feed buried these " + label + " posts. Saves, shares and replies per view say otherwise.\n\n"
+    + lines.join("\n") + "\n\nRanked with Loopbreak. Sample or imported rows only until live data is connected.";
+  return { topic: label, top: top.length, post, chars: post.length,
+    fitsPost: post.length <= 280,
+    note: post.length <= 280 ? "Fits one standard post." : "Longer than one standard post. Trim a line or post it as a thread. Nothing is posted for you." };
+}
+function digestBuilder(ranked, threshold) {
+  const line = normalizeFlagThreshold(threshold);
+  const flagged = (ranked || []).filter((p) => p.score && p.score.total >= line);
+  const hooks = hookLeaderboard(ranked || []).slice(0, 3);
+  const lines = ["Loopbreak digest", "Flag line " + line + ". " + flagged.length + " of " + (ranked || []).length + " posts flagged.", ""];
+  flagged.slice(0, 5).forEach((p, i) => lines.push((i + 1) + ". " + p.caption + " | " + p.creator + " | score " + p.score.total + " | " + formatCount(p.saves) + " saves, " + formatCount(p.shares) + " shares"));
+  if (!flagged.length) lines.push("Nothing crossed the flag line on this board. Lower the line or import fresher rows.");
+  lines.push("", "Hook shapes leading this board:");
+  hooks.forEach((h) => lines.push("- " + h.hookType + ": " + h.posts + " posts, average score " + h.avgScore));
+  lines.push("", "Sample or imported rows only. Mindcase is not connected and no message was sent.");
+  return { threshold: line, flagged: flagged.length, total: (ranked || []).length, text: lines.join("\n") };
+}
+
+
+const api = { PLATFORM_COST, PLATFORM_LABEL, SCORE_WEIGHTS, SCORE_SAFEGUARDS, SCORE_BANDS, FLAG_THRESHOLD, scoreBand, flagThresholdContext, validateFlagThreshold, normalizeFlagThreshold, bandCounts, flaggedSummary, smallCreatorPoints, CSV_REQUIRED_COLUMNS, CSV_OPTIONAL_COLUMNS, CSV_MAX_ROWS, clamp, formatCount, sourceLabel, scorePost, rankPosts, filterByTopic, normalizeNiche, nicheSlug, hashSeed, sampleBoardForNiche, boardForNiche, patternBrief, sweepCost, shareText, makeSavedBoard, upsertSavedBoard, removeSavedBoard, parseSavedBoards, normalizeAlertPrefs, parseAlertPrefs, alertMatches, backtestSample, sensitivityBacktest, parseCsvRows, parseCsvCount, normalizePlatform, platformLabel, classifyHook, parseImportedCsv, importedSummary, importedBrief, sampleCsvTemplate, medianOf, outlierClass, creatorBaselines, calibrateThreshold, hookLeaderboard, boardCsv, swipeFileMarkdown, dataQualityReport, shareKit, digestBuilder };
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 if (typeof window !== "undefined") window.LoopbreakCore = api;

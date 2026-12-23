@@ -873,3 +873,34 @@ test("hamburger shows an X while the menu is open and lines when closed", () => 
   assert.ok(html.includes('open ? "Close menu" : "Open menu"'), "aria-label follows open state");
   assert.ok(!html.includes('id="menuClose"'), "one X only, on the hamburger button");
 });
+
+test("super2: data quality names gaps, duplicates and impossible rows", () => {
+  const ranked = C.rankPosts([buried, mega], NOW);
+  const clean = C.dataQualityReport(ranked);
+  assert.equal(clean.rows, 2); assert.ok(clean.score >= 80, "score " + clean.score);
+  const messy = C.dataQualityReport([ranked[0], ranked[0], { caption: "", creator: "", views: 10, saves: 99, shares: 0, comments: 0 }]);
+  assert.equal(messy.duplicates, 1); assert.equal(messy.impossible, 1);
+  assert.ok(messy.score < clean.score);
+  assert.match(messy.limit, /Mindcase is not connected/);
+  assert.equal(C.dataQualityReport([]).rows, 0);
+});
+test("super2: share kit and digest agree with the board and flag line", () => {
+  const ranked = C.rankPosts([buried, mega], NOW);
+  const kit = C.shareKit(ranked, "clipping");
+  assert.equal(kit.top, 2); assert.ok(kit.post.includes(ranked[0].caption));
+  assert.equal(kit.chars, kit.post.length);
+  const digest = C.digestBuilder(ranked, 62);
+  assert.equal(digest.total, 2);
+  assert.equal(digest.flagged, ranked.filter((x) => x.score.total >= 62).length);
+  assert.match(digest.text, /no message was sent/);
+});
+test("super2 UI: quality, share kit, tilt card, honest limits, no em dash", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const app = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+  const css = fs.readFileSync(path.join(__dirname, "..", "styles.css"), "utf8");
+  const sleek = fs.readFileSync(path.join(__dirname, "..", "sleek-3d.js"), "utf8");
+  for (const needle of ["Data quality check", "Share kit and digest", "super2Card", "Nothing is sent for you"]) assert.ok(html.includes(needle), needle);
+  for (const needle of ["dataQualityReport(state.ranked)", "shareKit(state.ranked", "digestBuilder(state.ranked"]) assert.ok(app.includes(needle), needle);
+  assert.ok(css.includes(".super2Card")); assert.ok(sleek.includes(".super2Card"));
+  assert.ok(!html.includes("\u2014"));
+});
