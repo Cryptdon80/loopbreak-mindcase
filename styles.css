@@ -919,3 +919,56 @@ html[data-theme="light"] .faqList summary::after{color:#047857}
 html[data-theme="light"] .faqList p,html[data-theme="light"] .roadmap li{color:#47665a}
 html[data-theme="light"] .roadmap strong{color:#0c1f18}
 @media(max-width:560px){html[data-theme="light"] .realTable tr{border-bottom-color:#dcebe2}}
+
+/* quick-actions-beautify: fintech gradient glass tiles, motion, active state */
+.quickActions{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:1120px;
+  margin:26px auto 4px;padding:0 16px}
+.quickActions .qa{position:relative;overflow:hidden;display:grid;justify-items:center;gap:3px;
+  padding:16px 4px 13px;border-radius:22px;text-decoration:none;color:var(--text);
+  border:1px solid var(--line);
+  background:linear-gradient(165deg,rgba(255,255,255,.10),rgba(255,255,255,.02) 55%),var(--panel);
+  backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 14px 30px rgba(0,0,0,.28);
+  transition:transform .22s cubic-bezier(.34,1.56,.64,1),box-shadow .22s ease,border-color .22s ease;
+  animation:qaRise .55s cubic-bezier(.22,1,.36,1) both}
+.quickActions .qa:nth-child(2){animation-delay:.07s}
+.quickActions .qa:nth-child(3){animation-delay:.14s}
+.quickActions .qa:nth-child(4){animation-delay:.21s}
+@keyframes qaRise{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+.quickActions .qa::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(90px 60px at 50% -10%,var(--qaGlow),transparent 70%)}
+.quickActions .qa::after{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;pointer-events:none;
+  background:linear-gradient(105deg,transparent,rgba(255,255,255,.45),transparent);
+  transform:skewX(-18deg);transition:left .55s ease}
+.quickActions .qa:hover::after,.quickActions .qa:focus-visible::after{left:130%}
+.quickActions .qa:hover,.quickActions .qa:focus-visible{transform:translateY(-4px);
+  border-color:var(--qa2);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 18px 36px var(--qaGlow)}
+.quickActions .qa:active{transform:translateY(-1px) scale(.96)}
+.qaEmerald{--qa1:#2de6a4;--qa2:#00b873;--qaGlow:rgba(0,229,138,.36)}
+.qaOrange{--qa1:#ffa02e;--qa2:#ff7a18;--qaGlow:rgba(255,140,26,.38)}
+.qaViolet{--qa1:#a78bfa;--qa2:#6d5df0;--qaGlow:rgba(130,105,250,.36)}
+.qaBlue{--qa1:#4db2ff;--qa2:#1e7fe0;--qaGlow:rgba(30,140,255,.34)}
+.quickActions .qaIcon{width:52px;height:52px;border-radius:17px;display:grid;place-items:center;color:#fff;
+  background:linear-gradient(150deg,var(--qa1),var(--qa2));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -8px 14px rgba(0,0,0,.14),0 10px 22px var(--qaGlow);
+  transition:transform .25s cubic-bezier(.34,1.8,.64,1)}
+.quickActions .qaIcon svg{width:25px;height:25px}
+.quickActions .qa:hover .qaIcon,.quickActions .qa:focus-visible .qaIcon{transform:translateY(-2px) rotate(-5deg) scale(1.07)}
+.qaLabel{font-size:13.5px;font-weight:800;letter-spacing:-.01em;line-height:1.15;margin-top:7px}
+.qaSub{font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:.02em;line-height:1.1}
+.quickActions .qa.isActive{border-color:var(--qa2);background:linear-gradient(165deg,var(--qa1),var(--qa2));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 16px 34px var(--qaGlow)}
+.quickActions .qa.isActive .qaLabel{color:#fff}
+.quickActions .qa.isActive .qaSub{color:rgba(255,255,255,.85)}
+.quickActions .qa.isActive .qaIcon{background:rgba(255,255,255,.24);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 8px 18px rgba(0,0,0,.18)}
+.quickActions .qa.isActive::before{background:radial-gradient(90px 60px at 50% -10%,rgba(255,255,255,.5),transparent 70%)}
+html[data-theme="light"] .quickActions .qa{color:#0c1f18;border-color:#dcebe2;
+  background:linear-gradient(165deg,rgba(255,255,255,.9),rgba(255,255,255,.5) 55%),#ffffff;
+  box-shadow:inset 0 1px 0 #fff,0 14px 30px rgba(10,60,40,.12)}
+html[data-theme="light"] .quickActions .qa.isActive{background:linear-gradient(165deg,var(--qa1),var(--qa2))}
+@media(max-width:380px){.qaLabel{font-size:12.5px}.qaSub{display:none}.quickActions .qa{padding:13px 2px 11px}}
+
+.quickActions .qaLabel,.quickActions .qaSub{text-align:center;white-space:nowrap}
+.quickActions .qaSub{font-size:10px}
+@media(max-width:430px){.quickActions .qaLabel{font-size:12px}.quickActions .qaSub{font-size:9px}}

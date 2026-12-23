@@ -501,3 +501,21 @@ renderCost();
 const startNiche = C.normalizeNiche(new URLSearchParams(location.search).get("niche")) || "clipping";
 $("topicInput").value = startNiche;
 run(startNiche);
+
+/* quick-actions-beautify: active state follows tap and scroll position */
+(function () {
+  const tiles = [...document.querySelectorAll(".quickActions .qa")];
+  if (!tiles.length) return;
+  const setActive = (tile) => tiles.forEach((t) => {
+    t.classList.toggle("isActive", t === tile);
+    if (t === tile) t.setAttribute("aria-current", "true"); else t.removeAttribute("aria-current");
+  });
+  tiles.forEach((t) => t.addEventListener("click", () => setActive(t)));
+  if ("IntersectionObserver" in window) {
+    const byId = new Map(tiles.map((t) => [t.getAttribute("href").slice(1), t]));
+    const spy = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting && byId.has(e.target.id)) setActive(byId.get(e.target.id)); });
+    }, { rootMargin: "-30% 0px -55% 0px" });
+    byId.forEach((tile, id) => { const s = document.getElementById(id); if (s) spy.observe(s); });
+  }
+})();
