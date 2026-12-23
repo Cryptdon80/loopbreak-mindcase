@@ -59,6 +59,7 @@
       <li><a href="#super"><span class="menuWord">Calibrate</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
       <li><a href="#cost"><span class="menuWord">Cost</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
       <li><a href="#real"><span class="menuWord">What's real</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+      <li><a href="#proof"><span class="menuWord">Proof</span><svg class="menuChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
     </ul>
   </nav>
   <p class="menuFine">Sample boards by default. Import a CSV to score your own posts. Live platform data is not connected yet.</p>
@@ -346,6 +347,44 @@
       <li><strong>Then.</strong> Save imported boards on the device, track breakout calls against real numbers a week later, and let people re-import a fresh CSV to see scores move.</li>
       <li><strong>Later, only with consent.</strong> Accounts and email alerts for people who ask for them. No bought engagement, no private accounts, no scraping behind a login, at any step.</li>
     </ol>
+  </section>
+  <section class="proof panel" id="proof" aria-labelledby="proofTitle">
+    <div class="sectionHead">
+      <div>
+        <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>09 / Portfolio review</p>
+        <h2 id="proofTitle">Proof of Functionality</h2>
+        <p>Every claim a reviewer might test sits in one of three states. Working code, demonstration material, and work not built yet are kept apart on purpose.</p>
+      </div>
+    </div>
+    <div class="proofGrid">
+      <article class="proofCard proofReal">
+        <p><span class="statusPill statusReal">Actually implemented and tested</span></p>
+        <ul>
+          <li><strong>CSV import.</strong> Upload or paste a CSV and it is parsed in this browser, never uploaded. Required columns are title, views, saves, shares and replies. Aliases and missing optional columns are named, not guessed silently.</li>
+          <li><strong>Real scoring.</strong> Imported and sample posts use the same weights: saves x3, shares x2.5, replies x2, likes x0.4 capped, views x0, plus outlier, velocity and small creator parts. Each card breakdown shows the inputs, points and safeguards behind its score.</li>
+          <li><strong>Anti-gaming safeguards.</strong> Tiny view counts shrink for confidence, signals above views are clamped, likes alone cannot carry a post, identical bot like signals and duplicate rows shrink, an untrusted typical view count earns little outlier credit, and age and velocity rules stop old or future dated posts claiming freshness.</li>
+          <li><strong>Calibration.</strong> Marked breakouts are swept across flag lines with precision, recall and F1, and the best line can be applied in one tap. The calibration code is real and tested. Sample marks are invented, as stated in the next state.</li>
+        </ul>
+      </article>
+      <article class="proofCard proofSample">
+        <p><span class="statusPill statusSample">Demonstration sample or mocked</span></p>
+        <ul>
+          <li><strong>Sample boards are invented.</strong> The niche posts, creators and numbers were made for this prototype so the ranking can be seen working. Card photos and avatars are sample previews, not the named creators or posts.</li>
+          <li><strong>Sample CSV rows are invented</strong> and labelled as examples in their titles.</li>
+          <li><strong>Backtest outcomes are invented,</strong> including the sample outcomes seven days later and the sample calibration marks. They travel with the same signals the score reads, so strong sample results are expected by construction. That check shows ranking stability when thresholds and weights move. It does not validate real breakouts.</li>
+        </ul>
+      </article>
+      <article class="proofCard proofMissing">
+        <p><span class="statusPill statusOwner">Not yet implemented</span></p>
+        <ul>
+          <li><strong>Mindcase is not connected.</strong> No API key has been entered or used, and there is no server sweep or cache yet.</li>
+          <li><strong>No live platform data.</strong> There are no live boards from TikTok, Instagram, X, YouTube or Reddit in this build. The routes that work today are the labelled sample boards and your own imported CSV.</li>
+          <li><strong>No measured 7-day outcomes.</strong> Real posts have not been tracked for seven days against their scores, so breakout prediction is not validated and no score here is a promise about a real post.</li>
+          <li><strong>Accounts, payments and email alerts are not built,</strong> and this build is not deployed or submitted.</li>
+        </ul>
+      </article>
+    </div>
+    <p class="proofCheck"><strong>Reviewer check:</strong> import a small CSV, open a card breakdown, then move the flag line and mark breakouts in Calibrate. The sample board stays labelled sample throughout.</p>
   </section>
 </main>
 

@@ -66,3 +66,7 @@ Server side only. The browser never sees the Mindcase key.
 - Swipe file download and copy plus whole board CSV with bands and outlier ratios.
 - Research checked 2026-12-23: outlier tool comparisons at whatblag.com/guides/find-outlier-videos-youtube, lulubanana.com/articles/best-youtube-outlier-finders and breakdowntheory.com/blog/best-youtube-outlier-tools. Lessons used: median baselines beat averages, published maths beats a mystery score, swipe files keep proven shapes, and ratio classes make outliers comparable. Mindcase is not connected, sample or imported rows only.
 - Tests 54 passing. Not deployed, not emailed.
+
+## Proof of Functionality, 2026-12-23
+- The Proof menu word opens a portfolio review section with three states: Actually implemented and tested (CSV import, real scoring, anti-gaming safeguards, calibration), Demonstration sample or mocked (invented sample boards, sample CSV rows, backtest outcomes and sample calibration marks), and Not yet implemented (Mindcase not connected, no live platform data, no measured 7-day outcomes).
+- Tests 55 passing. Fresh 390px screenshot at screenshots/proof-390.png. Not deployed.

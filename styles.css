@@ -1072,3 +1072,20 @@ html[data-theme="light"] .traceBand strong{color:#0c1f18}
 .calMark{display:block;padding:7px 0;border-bottom:1px solid rgba(127,127,127,.15);cursor:pointer}
 .superBtns{display:flex;flex-wrap:wrap;gap:10px}
 @media(max-width:480px){.superWide img{height:170px}}
+
+/* Proof of Functionality: three honest states for portfolio review */
+.proofGrid{display:grid;gap:14px;margin-top:4px}
+.proofCard{border:1px solid var(--line);border-radius:18px;background:var(--inset);padding:18px}
+.proofCard>p{margin:0 0 12px}
+.proofCard ul{margin:0;padding-left:19px;display:grid;gap:11px;color:var(--muted);font-size:14.5px;line-height:1.6}
+.proofCard strong{color:var(--text)}
+.proofReal{border-top:5px solid var(--emerald2)}
+.proofSample{border-top:5px solid var(--gold)}
+.proofMissing{border-top:5px solid var(--orange2)}
+.proofCheck{margin:16px 0 0;color:var(--muted);font-size:14.5px;line-height:1.6}
+.proofCheck strong{color:var(--text)}
+@media(min-width:900px){.proofGrid{grid-template-columns:repeat(3,1fr);align-items:start}}
+html[data-theme="light"] .proof{background:#fff;border-color:#dcebe2;box-shadow:0 20px 48px rgba(12,60,42,.09)}
+html[data-theme="light"] .proofCard{background:#f8fcf9;border-color:#dcebe2}
+html[data-theme="light"] .proofCard ul,html[data-theme="light"] .proofCheck{color:#47665a}
+html[data-theme="light"] .proofCard strong,html[data-theme="light"] .proofCheck strong{color:#0c1f18}

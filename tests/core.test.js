@@ -299,8 +299,8 @@ test("menu words only, no icons, small arrows, search on top, no top chips", () 
   assert.ok(!menu.includes('class="menuActions"'), "top chips removed, words and arrows only");
   assert.ok(menu.indexOf('id="menuSearchForm"') < menu.indexOf('class="menuList"'), "search comes before the list");
   assert.equal((menu.match(/class="menuIcon"/g) || []).length, 0, "menu icons removed, words only");
-  assert.equal((menu.match(/class="menuChevron"/g) || []).length, 10, "small arrow per word");
-  assert.equal((menu.match(/class="menuWord"/g) || []).length, 10);
+  assert.equal((menu.match(/class="menuChevron"/g) || []).length, 11, "small arrow per word");
+  assert.equal((menu.match(/class="menuWord"/g) || []).length, 11);
   assert.ok(menu.includes(">Import<") && menu.includes(">What's real<"), "menu reaches import and what's real");
   assert.ok(!menu.includes("menuDot"), "old dot list is gone");
   assert.ok(!menu.includes("menuCta"), "bottom call to action replaced by top actions");
@@ -631,7 +631,7 @@ test("formula hardening UI is live computed, sample labelled, menu kept", () => 
   assert.ok(css.includes(".safeguardGrid") && css.includes('html[data-theme="light"] .safeguardGrid article'), "white mode safeguard cards");
   assert.ok(html.includes('data-theme="light"'), "white mode stays default");
   const menu = html.slice(html.indexOf('id="siteMenu"'), html.indexOf("</aside>"));
-  assert.equal((menu.match(/class="menuChevron"/g) || []).length, 10, "hamburger words and arrows kept at ten");
+  assert.equal((menu.match(/class="menuChevron"/g) || []).length, 11, "hamburger words and arrows kept, Proof added");
   assert.ok(menu.includes(">Formula<"), "menu reaches the formula section");
   assert.ok(!app.includes("fetch("), "formula section sends nothing");
 });
@@ -833,3 +833,26 @@ test("super UI: calibrate section, wide image, menu word, honest label", () => {
   assert.ok(!html.split('id="super"')[1].split('id="cost"')[0].includes("\u2014"));
 });
 function readFileSyncSuper(name) { return fs.readFileSync(path.join(__dirname, "..", name), "utf8"); }
+
+test("proof of functionality: three states, honest limits, menu word with arrow", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const css = fs.readFileSync(path.join(__dirname, "..", "styles.css"), "utf8");
+  const proof = html.split('id="proof"')[1].split("</main>")[0];
+  assert.ok(html.includes('href="#proof"'), "menu reaches proof");
+  assert.match(html, /href="#proof"><span class="menuWord">Proof<\/span><svg class="menuChevron"/);
+  assert.match(proof, /Proof of Functionality/);
+  for (const state of ["Actually implemented and tested", "Demonstration sample or mocked", "Not yet implemented"]) {
+    assert.ok(proof.includes(state), "missing state " + state);
+  }
+  for (const needle of ["CSV import", "Real scoring", "Anti-gaming safeguards", "Calibration",
+    "Sample boards are invented", "Mindcase is not connected", "No live platform data",
+    "No measured 7-day outcomes"]) {
+    assert.ok(proof.includes(needle), "proof missing " + needle);
+  }
+  assert.ok(proof.indexOf("Actually implemented and tested") < proof.indexOf("Demonstration sample or mocked"));
+  assert.ok(proof.indexOf("Demonstration sample or mocked") < proof.indexOf("Not yet implemented"));
+  assert.ok(!proof.includes("\u2014"), "no em dash in proof copy");
+  for (const needle of [".proofGrid", ".proofCard", ".proofReal", ".proofSample", ".proofMissing"]) {
+    assert.ok(css.includes(needle), "css missing " + needle);
+  }
+});
