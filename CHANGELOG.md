@@ -14,3 +14,8 @@
 - Saved boards and alerts: save the current board, list, load and delete saved boards, and set an alert on/off preference plus gold score threshold. All stored in localStorage on the device only, with a local on screen alert check. No email, push or message is sent.
 - Sample backtest section using invented sample outcomes, labelled sample and not a prediction, with flagged hit rate, overall hit rate, recall and a views only comparison. Views alone still score zero.
 - Tests grew from 9 to 15, covering per niche boards and briefs, determinism, saved board storage shapes, local only alerts, backtest maths and no sending in the app.
+
+## White mode and real preview images
+- White light mode is now the default, with a bare moon and sun toggle for dark mode. The site is straight scrolling with anchor chips, no hamburger.
+- Board cards now show a real local sample preview photo, a creator avatar photo, platform badge, and a fixed 64px score ring with the number and GOLD fully inside the circle.
+- Brief, saved boards, alerts, breakout call, backtest and share card also use the real preview photos. Photos are labelled sample previews, not the named creators or posts.

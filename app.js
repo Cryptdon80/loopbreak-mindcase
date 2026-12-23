@@ -41,6 +41,50 @@ const state = {
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 
+
+/* Real sample preview photos and creator avatars, stored locally so the
+   board never shows a blank number tile. These are sample previews only,
+   not photos of the named creators or their real posts. */
+const POST_MEDIA = {
+  s1: ["podcast-clips", "clipcraft", "Podcast microphone in a recording studio"],
+  s2: ["caption-receipts", "archonclips", "Phone showing a video app"],
+  s3: ["gaming-clip", "lascuts", "Gaming setup with controller and screen"],
+  s4: ["hooks-reels", "reelroom", "Camera held up filming a reel"],
+  s5: ["afrobeats-step", "lagossteps", "Dancer mid step"],
+  s6: ["underrated-songs", "soundcheck", "Singer performing live"],
+  s7: ["suya-yaba", "suyadiaries", "Grilled suya skewers over fire"],
+  s8: ["midnight-jollof", "lagosfoodie", "Bowl of rice with vegetables"],
+  s9: ["ai-workflow", "toolstack", "Colourful AI artwork on screen"],
+  s10: ["prompt-pattern", "promptkitchen", "Robot hand reaching toward a human hand"],
+  s11: ["football-trap", "tacticsroom", "Football stadium under lights"],
+  s12: ["motivation-clip", "megaclips", "Runner at sunrise"]
+};
+const MEDIA_POOL = Object.values(POST_MEDIA);
+function mediaFor(post) {
+  if (POST_MEDIA[post.id]) return POST_MEDIA[post.id];
+  let h = 0;
+  const key = String(post.id || post.creator || "");
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  return MEDIA_POOL[h % MEDIA_POOL.length];
+}
+function thumbImg(post, cls, eager) {
+  const m = mediaFor(post);
+  return `<img class="${cls}" src="assets/thumbs/${m[0]}.jpg" alt="Sample preview photo: ${esc(m[2])}" ${eager ? "" : 'loading="lazy"'}>`;
+}
+function avatarImg(post, cls) {
+  const m = mediaFor(post);
+  return `<img class="${cls}" src="assets/avatars/${m[1]}.jpg" alt="" loading="lazy" width="128" height="128">`;
+}
+function scoreRing(post) {
+  const total = Math.max(0, Math.min(100, post.score.total));
+  const c = 2 * Math.PI * 26;
+  const off = (c * (1 - total / 100)).toFixed(1);
+  return `<div class="scoreRing" role="img" aria-label="Gold score ${total} out of 100">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ringTrack" cx="32" cy="32" r="26"/><circle class="ringValue" cx="32" cy="32" r="26" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off}"/></svg>
+    <span class="scoreNum">${total}</span><span class="scoreWord">Gold</span>
+  </div>`;
+}
+
 function toast(msg) {
   const t = $("toast"); t.textContent = msg; t.classList.add("show");
   setTimeout(() => t.classList.remove("show"), 2600);
@@ -65,9 +109,10 @@ function renderBoard() {
   $("boardSub").textContent = `Sample board for "${state.topic}", built for this niche. Ranked by saves, shares and replies per view, plus outlier and freshness. Views alone score zero.`;
   $("board").innerHTML = filtered.length ? filtered.map((p, i) => `
     <article class="card${i === 0 ? " top" : ""}">
-      <div class="score"><div><b>${p.score.total}</b><br><span>gold score</span></div></div>
-      <div>
-        <div class="meta"><span class="tag">${esc(p.score.label)}</span><span class="sampleTag">Sample</span><span>${esc(C.PLATFORM_LABEL[p.platform])}</span><span>${esc(p.creator)}</span><span>${C.formatCount(p.followers)} followers</span><span>${p.score.ageHours}h old</span></div>
+      <div class="thumbWrap">${thumbImg(p, "postThumb", i === 0)}<span class="thumbPlatform">${esc(C.PLATFORM_LABEL[p.platform])}</span>${scoreRing(p)}</div>
+      <div class="cardBody">
+        <div class="creatorRow">${avatarImg(p, "creatorAvatar")}<span class="creatorName">${esc(p.creator)}</span><span>${C.formatCount(p.followers)} followers</span><span>${p.score.ageHours}h old</span></div>
+        <div class="meta"><span class="tag">${esc(p.score.label)}</span><span class="sampleTag">Sample preview</span></div>
         <h3>${esc(p.caption)}</h3>
         <div class="meta"><span>Hook: ${esc(p.hook)}</span><span>${esc((p.tags || []).join(" "))}</span></div>
         <div class="metrics">
@@ -99,6 +144,7 @@ function renderBrief() {
       <span>Post window: ${esc(b.windowText)}</span>
       <span>Tags: ${esc(b.tags.join(" "))}</span>
     </div>
+    <div class="briefThumbs">${state.ranked.slice(0, 3).map((p) => `<figure>${thumbImg(p, "briefThumb")}<figcaption>${avatarImg(p, "miniAvatar")}<span>${esc(p.creator)}</span><b>${p.score.total} gold</b></figcaption></figure>`).join("")}</div>
     <div class="briefGrid">${b.ideas.map((idea, i) => `<article><strong>Move ${i + 1}</strong><p>${esc(idea)}</p></article>`).join("")}</div>`;
 }
 
@@ -111,14 +157,14 @@ function currentCall() {
 function renderCall() {
   const p = currentCall();
   if (!p) { $("callBody").innerHTML = ""; return; }
-  $("callBody").innerHTML = `<strong>Your call:</strong> ${esc(p.caption)} <span class="tag">Gold score ${p.score.total}/100</span><br><span class="fineprint">Check back in seven days. If views at least triple, your call lands.</span>`;
+  $("callBody").innerHTML = `<div class="callPick">${thumbImg(p, "callThumb")}<div><strong>Your call:</strong> ${esc(p.caption)} <span class="tag">Gold score ${p.score.total}/100</span><div class="creatorRow">${avatarImg(p, "creatorAvatar")}<span class="creatorName">${esc(p.creator || "")}</span></div><span class="fineprint">Check back in seven days. If views at least triple, your call lands.</span></div></div>`;
   $("callStatus").textContent = "Call saved on this device. Share the card so friends can make their own call.";
 }
 
 function makeCall(id) {
   state.callId = id;
   const picked = state.ranked.find((p) => p.id === id);
-  state.callPost = picked ? { id: picked.id, caption: picked.caption, platform: picked.platform, views: picked.views, saves: picked.saves, shares: picked.shares, score: picked.score } : null;
+  state.callPost = picked ? { id: picked.id, caption: picked.caption, platform: picked.platform, creator: picked.creator, views: picked.views, saves: picked.saves, shares: picked.shares, score: picked.score } : null;
   localStorage.setItem("loopbreak.call", id);
   localStorage.setItem("loopbreak.callPost", JSON.stringify(state.callPost));
   renderBoard(); renderCall(); toast("Breakout call saved.");
@@ -139,20 +185,25 @@ function downloadCard() {
   const canvas = document.createElement("canvas");
   canvas.width = 1080; canvas.height = 1350;
   const x = canvas.getContext("2d");
-  x.fillStyle = "#0b0e14"; x.fillRect(0, 0, 1080, 1350);
-  x.fillStyle = "#f5c451"; x.font = "800 54px system-ui"; x.fillText("LOOPBREAK", 72, 120);
-  x.fillStyle = "#f4f6fb"; x.font = "800 76px system-ui";
-  wrap(x, "I found buried gold in " + state.topic + ".", 72, 260, 930, 88);
-  x.fillStyle = "#a7b0c4"; x.font = "500 42px system-ui";
-  wrap(x, p.caption, 72, 560, 930, 56);
-  x.fillStyle = "#f5c451"; x.font = "900 190px system-ui"; x.fillText(String(p.score.total), 72, 980);
-  x.fillStyle = "#f4f6fb"; x.font = "700 44px system-ui"; x.fillText("Buried Gold score / 100", 72, 1050);
-  x.fillStyle = "#a7b0c4"; x.font = "500 38px system-ui";
-  x.fillText(C.formatCount(p.views) + " views. " + C.formatCount(p.saves) + " saves. " + C.formatCount(p.shares) + " shares.", 72, 1130);
-  x.fillText("My breakout call: it triples in seven days.", 72, 1200);
+  x.fillStyle = "#ffffff"; x.fillRect(0, 0, 1080, 1350);
+  const finish = () => { a.download = "loopbreak-card.png"; a.href = canvas.toDataURL("image/png"); a.click(); toast("Share card downloaded."); };
+  const img = new Image();
+  img.onload = () => { x.drawImage(img, 72, 150, 936, 420); paint(); finish(); };
+  img.onerror = () => { paint(); finish(); };
+  img.src = "assets/thumbs/" + mediaFor(p)[0] + ".jpg";
+  function paint() {
+  x.fillStyle = "#047857"; x.font = "800 54px system-ui"; x.fillText("LOOPBREAK", 72, 120);
+  x.fillStyle = "#0c1f18"; x.font = "800 76px system-ui";
+  wrap(x, "I found buried gold in " + state.topic + ".", 72, 660, 930, 88);
+  x.fillStyle = "#47665a"; x.font = "500 42px system-ui";
+  wrap(x, p.caption, 72, 850, 930, 56);
+  x.fillStyle = "#d97706"; x.font = "900 150px system-ui"; x.fillText(String(p.score.total), 72, 1120);
+  x.fillStyle = "#0c1f18"; x.font = "700 44px system-ui"; x.fillText("Buried Gold score / 100", 72, 1180);
+  x.fillStyle = "#47665a"; x.font = "500 38px system-ui";
+  x.fillText(C.formatCount(p.views) + " views. " + C.formatCount(p.saves) + " saves. " + C.formatCount(p.shares) + " shares.", 72, 1245);
+  x.fillText("My breakout call: it triples in seven days.", 72, 1305);
+  }
   const a = document.createElement("a");
-  a.download = "loopbreak-card.png"; a.href = canvas.toDataURL("image/png"); a.click();
-  toast("Share card downloaded.");
 }
 function wrap(x, text, left, top, maxWidth, lineHeight) {
   const words = text.split(" "); let line = ""; let y = top;
@@ -168,10 +219,11 @@ function renderSaved() {
   const list = state.savedBoards;
   $("savedList").innerHTML = list.length ? list.map((b) => `
     <article class="savedItem">
+      <div class="savedMain">${thumbImg({ id: (b.postIds || [])[0] || b.topic }, "savedThumb")}
       <div>
         <strong>${esc(b.topic)}</strong> <span class="sampleTag">Sample board</span>
         <p class="fineprint">Saved ${esc(new Date(b.savedAt).toLocaleString())} on this device. Top gold score ${b.topScore}/100. ${esc(b.topCaption || "")}</p>
-      </div>
+      </div></div>
       <div class="cardActions">
         <button type="button" class="ghostBtn" data-load-board="${esc(b.topic)}">Load</button>
         <button type="button" class="ghostBtn" data-delete-board="${esc(b.id)}">Delete</button>
@@ -203,7 +255,7 @@ function renderAlerts() {
   $("alertMatches").innerHTML = prefs.enabled
     ? (matches.length
       ? `<p class="alertHit">Local alert check for "${esc(state.topic)}": ${matches.length} sample post${matches.length === 1 ? "" : "s"} at or above ${prefs.threshold}. Nothing was sent.</p>`
-        + matches.slice(0, 3).map((p) => `<p class="fineprint">${p.score.total}/100, ${esc(p.caption)}</p>`).join("")
+        + matches.slice(0, 3).map((p) => `<p class="alertRow">${thumbImg(p, "alertThumb")}${avatarImg(p, "miniAvatar")}<span><b>${p.score.total}/100</b> ${esc(p.caption)}</span></p>`).join("")
       : `<p class="fineprint">Local alert check for "${esc(state.topic)}": no sample posts at or above ${prefs.threshold} on this board. Nothing was sent.</p>`)
     : "";
 }
@@ -222,6 +274,7 @@ function renderBacktest() {
     <p class="fineprint">Sample backtest on invented outcomes for "${esc(state.topic)}". It caught ${bt.flaggedHits} of ${bt.hits} sample breakouts (${bt.recall}% recall). This checks the scoring shape on made up history. It is not live data and not a prediction.</p>
     <div class="backtestRows">${flaggedRows.map((r) => `
       <article class="backtestRow">
+        ${thumbImg(r, "backtestThumb")}
         <span class="tag">${r.score}/100</span>
         <span>${esc(r.caption)}</span>
         <span class="fineprint">${C.formatCount(r.views)} to ${C.formatCount(r.outcomeViews)} sample views, ${r.multiplier}x, ${r.hit ? "hit" : "miss"}</span>
