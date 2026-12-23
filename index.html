@@ -180,6 +180,7 @@
         <option value="reddit">Reddit</option>
       </select>
     </div>
+    <div id="bandPanel" class="bandPanel"></div>
     <div id="board" class="board"></div>
   </section>
 
@@ -200,7 +201,7 @@
       <div>
         <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>04 / On this device</p>
         <h2 id="savedTitle">Saved boards and alerts</h2>
-        <p>Save a board to reopen it later, and set a score threshold for local alerts. Both live in this browser on this device only. Nothing is emailed, pushed or messaged to anyone.</p>
+        <p>Save a board to reopen it later, and set the flag threshold local alerts use. It is the same line as the board legend and the backtest headline. Both live in this browser on this device only. Nothing is emailed, pushed or messaged to anyone.</p>
       </div>
       <button class="primaryBtn iconBtn" id="saveBoardBtn" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
@@ -215,14 +216,15 @@
       </h3>
       <label class="toggleRow">
         <input type="checkbox" id="alertEnabled">
-        <span>Show local alerts on this device when a sample post clears my threshold</span>
+        <span>Show local alerts on this device when a post on the current board clears my flag threshold</span>
       </label>
       <label class="thresholdRow" for="alertThreshold">
-        <span>Gold score threshold</span>
-        <input type="range" id="alertThreshold" min="30" max="95" step="1" value="70">
-        <output id="alertThresholdOut" for="alertThreshold">70</output>
+        <span>Flag threshold, shared with board and backtest</span>
+        <input type="range" id="alertThreshold" min="30" max="95" step="1" value="62">
+        <output id="alertThresholdOut" for="alertThreshold">62</output>
       </label>
       <button class="ghostBtn" id="saveAlertBtn" type="button">Save alert preference</button>
+      <p class="fineprint" id="alertBandContext"></p>
       <p class="fineprint" id="alertStatus">Stored on this device only. No email, push or message is sent.</p>
       <div id="alertMatches"></div>
     </div>
@@ -244,8 +246,8 @@
     <div class="sectionHead">
       <div>
         <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>06 / Formula check</p>
-        <h2 id="backtestTitle">Formula hardening and backtest</h2>
-        <p>How the score resists gaming, and how it would have done on sample posts with invented sample outcomes seven days later. Sample backtest only: not live data, not a prediction, and no promise about any real post. The sample outcomes were built to travel with the same signals the score reads, so strong sample numbers are expected by construction and prove nothing about real feeds. What this section can honestly show is whether the ranking stays stable when thresholds and weights move.</p>
+        <h2 id="backtestTitle">Formula thresholds, hardening and backtest</h2>
+        <p>What each score band means, how the score resists gaming, and how it would have done on sample posts with invented sample outcomes seven days later. Sample backtest only: not live data, not a prediction, and no promise about any real post. The sample outcomes were built to travel with the same signals the score reads, so strong sample numbers are expected by construction and prove nothing about real feeds. What this section can honestly show is whether the ranking stays stable when thresholds and weights move.</p>
       </div>
       <span class="pill pillSoft">Sample, not live</span>
     </div>
@@ -273,7 +275,8 @@
         <tr><td><strong>CSV import and scoring</strong></td><td><span class="statusPill statusReal">Real now</span></td><td>Your file or pasted text is parsed in this browser, scored with the weights on each card, and ranked as Your imported data. Nothing is uploaded, stored on a server, or sent anywhere.</td></tr>
         <tr><td><strong>Score maths and breakdown</strong></td><td><span class="statusPill statusReal">Real now</span></td><td>One set of weights in the code: saves x3, shares x2.5, replies x2, likes x0.4 capped at 6 effort points, views x0, plus outlier, velocity and a tapered small creator part. Safeguards shrink tiny view counts, impossible signal counts, identical bot like signals and duplicate rows, and every card names the safeguards that fired so you can check the sum.</td></tr>
         <tr><td><strong>Brief from the top three</strong></td><td><span class="statusPill statusReal">Real now</span></td><td>Rule based, not AI. It reads the top three ranked posts, sample or imported, and names the titles, creators and rates it used.</td></tr>
-        <tr><td><strong>Saved boards, alerts, breakout call</strong></td><td><span class="statusPill statusReal">Real now</span></td><td>Stored in this browser on this device only. Alerts are an on screen check against your threshold. No email, push or message is sent to anyone.</td></tr>
+        <tr><td><strong>Saved boards, alerts, breakout call</strong></td><td><span class="statusPill statusReal">Real now</span></td><td>Stored in this browser on this device only. Alerts are an on screen check against your flag threshold, the same line the board recount and backtest headline use. Moving it recounts posts, it never changes a score. No email, push or message is sent to anyone.</td></tr>
+        <tr><td><strong>Score bands and flag threshold</strong></td><td><span class="statusPill statusReal">Real now</span></td><td>Buried gold, Strong, Watch and Thin are defined once in the code and used on every card, the board legend, alerts, the brief and the backtest. The flag threshold defaults to the Strong cut and can be moved within its stated range. Bands describe the score, they are not a promise about any real post.</td></tr>
         <tr><td><strong>Niche sample boards</strong></td><td><span class="statusPill statusSample">Sample</span></td><td>Invented posts, creators and numbers, built per niche so you can see the ranking work. Photos are sample previews, not the named creators or posts.</td></tr>
         <tr><td><strong>Formula hardening and backtest</strong></td><td><span class="statusPill statusSample">Sample</span></td><td>The safeguards run for real on every score. The backtest numbers use invented outcomes seven days later across pooled sample boards, with threshold and weight sensitivity. It checks stability of the scoring shape on made up history. It is not live data and not a prediction.</td></tr>
         <tr><td><strong>Live platform boards via Mindcase</strong></td><td><span class="statusPill statusOwner">Owner step</span></td><td>Mindcase is not connected and no API key has been used. Live boards need the owner to connect Mindcase on a server, cap rows per sweep, and cache boards per topic, as costed above.</td></tr>
@@ -290,6 +293,7 @@
       <details><summary>What if I do not know typical_views or age_hours?</summary><p>Leave them out. The outlier part then scores neutral instead of guessing your average, freshness uses a neutral 24 hours, and the result names every fallback it used. Add the real numbers and the score gets sharper.</p></details>
       <details><summary>Are the niche boards real posts?</summary><p>No. They are sample boards with invented posts, labelled as sample on the board and on every card. Import a CSV to see your own numbers ranked instead.</p></details>
       <details><summary>Can a post game the score?</summary><p>It is built to resist the obvious routes. Signals above views are clamped and flagged, tiny view counts get a confidence shrink, likes alone can add at most 6 effort points, future dates hit an age floor, old viral posts lose velocity points, a made up tiny typical earns almost no outlier bonus, identical saves, shares and replies at volume shrink as bot like, and duplicate rows shrink each other. Every safeguard that fires is named on the card. Bought saves at real volume would still look like saves, which is why live data would need platform level fraud signals this prototype does not have.</p></details>
+      <details><summary>What do the score bands and flag threshold mean?</summary><p>The board legend and the Formula section explain each band, Buried gold, Strong, Watch and Thin, with the effort rate that usually sits behind it. The flag threshold is your line for counting a post as flagged. It defaults to the Strong cut, it is shared by the board, local alerts and the backtest headline, and moving it recounts the current board live without changing any score.</p></details>
       <details><summary>Does a high score guarantee a breakout?</summary><p>No. The score reads effort signals that usually travel with breakouts, saves, shares and replies per view, but no score can promise what a feed does next. The breakout call is a game against that uncertainty, not a forecast.</p></details>
       <details><summary>When do live boards arrive?</summary><p>When the owner connects Mindcase on a server with capped, cached sweeps of public post data. Until then, sample boards and your own CSV are the honest routes, and this page says so.</p></details>
     </div>

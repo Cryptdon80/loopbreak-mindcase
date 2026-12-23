@@ -35,6 +35,112 @@ const SCORE_WEIGHTS = {
 /* Where a post's numbers came from, in plain words for the card. Every post
    in this prototype is sample data, and the label says which kind, so a
    score is never mistaken for a live measurement. */
+
+/* Single source of truth for score bands and the flag threshold. Cards,
+   the board legend, alerts, the brief and the backtest all read these
+   definitions, so a band name, a cut point and the default flag line can
+   never drift apart between sections. The cut points keep the original
+   78 / 62 / 45 lines, now named and explained. Bands describe the score,
+   they are not a promise about any real post. */
+const SCORE_BANDS = [
+  {
+    key: "buried-gold", label: "Buried gold", min: 78, max: 100, rangeLabel: "78 to 100",
+    meaning: "Act first. Effort signals are far ahead of reach, so the feed priced this post well below how people treated it.",
+    why: "78 is set so one strong leg cannot get there alone. Effort caps at 42 points and a neutral outlier adds 8, so a post also needs to beat its creator typical, move fast, or come from a small creator. In practice it usually needs a weighted effort rate near 18% or more, about 31 of the 42 effort points before safeguards, plus real outlier or velocity points."
+  },
+  {
+    key: "strong", label: "Strong", min: 62, max: 77, rangeLabel: "62 to 77",
+    meaning: "Shortlist it. The effort pattern is real and worth copying in shape, even if reach has not caught up.",
+    why: "62 is the default flag line. It usually takes a weighted effort rate around 13% or more, about 23 effort points, plus beating the creator typical or moving while fresh. Views and likes alone cannot reach it: a neutral outlier and the full small creator bonus together are only 18 points, and velocity itself needs saves, shares and replies."
+  },
+  {
+    key: "watch", label: "Watch", min: 45, max: 61, rangeLabel: "45 to 61",
+    meaning: "One real signal, not yet proof. Watch it, or test the hook cheaply before committing a full post to it.",
+    why: "45 is the first band that needs genuine effort. It usually takes a weighted effort rate around 8% or more, about 14 effort points, helped by outlier, freshness or a small creator. Below this line, reach, likes and the small creator bonus can explain most of the score on their own."
+  },
+  {
+    key: "thin", label: "Thin", min: 0, max: 44, rangeLabel: "0 to 44",
+    meaning: "Do not copy it yet. For now the feed priced this post about right, whatever its view count says.",
+    why: "Under 45 the weighted effort rate is usually under about 8%, or safeguards shrunk the read because views were tiny or the numbers did not describe one post. Huge views with thin saves land here on purpose, because views add zero points."
+  }
+];
+
+/* The flag threshold is the user adjustable line at or above which a post
+   counts as flagged on the board, in local alerts and in the backtest
+   headline. It defaults to the Strong cut, so flagged means Strong or
+   Buried gold until the user moves it. Moving it recounts posts, it never
+   changes any score. The sweep is the sensitivity check grid. */
+const FLAG_THRESHOLD = { default: 62, min: 30, max: 95, sweep: [45, 55, 62, 70, 78, 85] };
+
+function scoreBand(total) {
+  const n = Number.isFinite(Number(total)) ? clamp(Math.round(Number(total)), 0, 100) : 0;
+  return SCORE_BANDS.find((b) => n >= b.min) || SCORE_BANDS[SCORE_BANDS.length - 1];
+}
+
+/* Plain words for where a flag line sits against the bands, so 70 reads
+   as inside Strong rather than as a fifth unnamed band. */
+function flagThresholdContext(threshold) {
+  const cut = normalizeFlagThreshold(threshold);
+  const band = scoreBand(cut);
+  if (cut === band.min) return band.label + " and above";
+  return "inside " + band.label + " (" + band.rangeLabel + ")";
+}
+
+/* Validate one flag threshold entry. In range whole numbers pass. Out of
+   range numbers come back clamped with the reason, so the UI can say what
+   it did instead of silently accepting 500. Empty or unreadable input
+   fails with the allowed range and no invented value. */
+function validateFlagThreshold(value) {
+  if (value == null || (typeof value === "string" && value.trim() === "") || typeof value === "boolean") {
+    return { ok: false, value: null, error: "Enter a whole number from " + FLAG_THRESHOLD.min + " to " + FLAG_THRESHOLD.max + "." };
+  }
+  const n = Number(value);
+  if (!Number.isFinite(n)) {
+    return { ok: false, value: null, error: "Enter a whole number from " + FLAG_THRESHOLD.min + " to " + FLAG_THRESHOLD.max + "." };
+  }
+  const rounded = Math.round(n);
+  if (n < FLAG_THRESHOLD.min || n > FLAG_THRESHOLD.max) {
+    const clamped = clamp(rounded, FLAG_THRESHOLD.min, FLAG_THRESHOLD.max);
+    return { ok: false, value: clamped, error: "Flag threshold must be " + FLAG_THRESHOLD.min + " to " + FLAG_THRESHOLD.max + ", so " + rounded + " was moved to " + clamped + "." };
+  }
+  return { ok: true, value: rounded, error: "" };
+}
+
+/* Any stored or passed threshold, made safe. Out of range values clamp,
+   unreadable values fall back to the fallback, then to the default. */
+function normalizeFlagThreshold(value, fallback) {
+  const checked = validateFlagThreshold(value);
+  if (checked.value != null) return checked.value;
+  const fb = validateFlagThreshold(fallback);
+  return fb.value != null ? fb.value : FLAG_THRESHOLD.default;
+}
+
+/* How many posts sit in each band, in band order. Counts always add up
+   to the number of scored posts handed in. */
+function bandCounts(ranked) {
+  const posts = (ranked || []).filter((p) => p && p.score && Number.isFinite(p.score.total));
+  return SCORE_BANDS.map((band) => ({
+    key: band.key, label: band.label, min: band.min, max: band.max, rangeLabel: band.rangeLabel,
+    count: posts.filter((p) => scoreBand(p.score.total).key === band.key).length
+  }));
+}
+
+/* Live recount for one flag line against one board. Pure counting over
+   existing scores: changing the threshold changes flagged, never a score. */
+function flaggedSummary(ranked, threshold) {
+  const cut = normalizeFlagThreshold(threshold);
+  const posts = (ranked || []).filter((p) => p && p.score && Number.isFinite(p.score.total));
+  const flaggedPosts = posts.filter((p) => p.score.total >= cut);
+  return {
+    threshold: cut,
+    context: flagThresholdContext(cut),
+    flagged: flaggedPosts.length,
+    total: posts.length,
+    flaggedIds: flaggedPosts.map((p) => p.id),
+    bands: bandCounts(posts)
+  };
+}
+
 function sourceLabel(post) {
   if (post && post.sourceKind === "imported") return "Your imported data: numbers from your CSV, scored in this browser";
   if (post && post.sourceKind === "curated-sample") return "Sample data: curated sample post";
@@ -269,7 +375,9 @@ function scorePost(post, nowMs, options) {
      read from this post, its formula and the points it contributed. Points
      are shown to one decimal and add up to rawTotal; the card total is that
      sum rounded and capped at 100. Safeguards that fired are listed too. */
+  const band = scoreBand(total);
   const breakdown = {
+    band: { key: band.key, label: band.label, min: band.min, max: band.max, rangeLabel: band.rangeLabel, meaning: band.meaning, why: band.why },
     source: { sample: safePost.sample === true, kind: safePost.sourceKind || (safePost.sample ? "sample" : "provided"), label: sourceLabel(safePost) },
     formula: "Effort (max 42) + Outlier (max 26) + Velocity (max 18) + Small creator (max 10), rounded, capped at 100. Views weight x0: views only divide the effort rate, they never add points. Safeguards shrink effort and velocity when the numbers are tiny, impossible, identical or duplicated, and each one that fired is named below.",
     rawTotal: round1(rawTotal),
@@ -311,7 +419,8 @@ function scorePost(post, nowMs, options) {
     outlier: Math.round(outlier * 10) / 10,
     velocityPerHour: Math.round(velocity * 10) / 10,
     ageHours: Math.round(ageHours),
-    label: total >= 78 ? "Buried gold" : total >= 62 ? "Heating up" : total >= 45 ? "Worth a look" : "Feed filler",
+    label: band.label,
+    band: { key: band.key, label: band.label, min: band.min, max: band.max, rangeLabel: band.rangeLabel },
     breakdown
   };
 }
@@ -459,7 +568,7 @@ function boardForNiche(topic, curatedPosts, nowMs, count) {
 
 /* Turn the top buried posts into one plain brief for the next post to make.
    Deterministic on purpose: same board, same brief, easy to test and trust. */
-function patternBrief(ranked, topic) {
+function patternBrief(ranked, topic, threshold) {
   const top = ranked.slice(0, 3);
   if (!top.length) return null;
   const hooks = {};
@@ -472,7 +581,14 @@ function patternBrief(ranked, topic) {
   const avgSaveRate = top.reduce((s, p) => s + (p.saves || 0) / Math.max(1, p.views), 0) / top.length;
   const windowText = top[0].bestWindow || "19:00 to 21:00";
   const cleanTopic = String(topic || top[0].niche || "your niche").trim();
+  const flag = flaggedSummary(ranked, threshold);
   return {
+    threshold: flag.threshold,
+    thresholdContext: flag.context,
+    flaggedCount: flag.flagged,
+    boardCount: flag.total,
+    topBand: top[0].score && top[0].score.band ? top[0].score.band.label : scoreBand(top[0].score ? top[0].score.total : 0).label,
+    thresholdLine: flag.flagged + " of " + flag.total + " posts on this board flag at " + flag.threshold + "+ (" + flag.context + "). The brief is built from the top three either way, and moving the flag line recounts posts without changing scores.",
     hookType,
     platforms,
     tags,
@@ -506,9 +622,10 @@ function sweepCost(rows) {
 }
 
 function shareText(post, topic) {
+  const band = scoreBand(post.score ? post.score.total : 0);
   return "Loopbreak found buried gold in " + topic + ": a " + (PLATFORM_LABEL[post.platform] || post.platform) +
     " post with " + formatCount(post.views) + " views but a Buried Gold score of " + post.score.total +
-    "/100. Saves and shares say the feed underpriced it. My breakout call is on it.";
+    "/100, " + band.label + " (" + band.rangeLabel + "). Saves and shares say the feed underpriced it. My breakout call is on it.";
 }
 
 /* Saved boards and alert preferences. Pure shape helpers only: the browser
@@ -523,6 +640,7 @@ function makeSavedBoard(topic, ranked, brief, savedAtMs) {
     sample: true,
     savedAt: savedAtMs || Date.now(),
     topScore: top && top.score ? top.score.total : 0,
+    topBand: scoreBand(top && top.score ? top.score.total : 0).label,
     topCaption: top ? top.caption : "",
     postIds: (ranked || []).map((p) => p.id),
     briefIdeas: brief ? brief.ideas.slice() : []
@@ -553,10 +671,9 @@ function parseSavedBoards(json) {
 
 function normalizeAlertPrefs(input) {
   const raw = input && typeof input === "object" ? input : {};
-  const threshold = Number.isFinite(raw.threshold) ? Math.round(raw.threshold) : 70;
   return {
     enabled: raw.enabled === true,
-    threshold: clamp(threshold, 30, 95),
+    threshold: normalizeFlagThreshold(raw.threshold),
     delivery: "local-only"
   };
 }
@@ -583,7 +700,7 @@ function alertMatches(ranked, prefs) {
    the sample outcome at least tripled the starting views, matching the
    breakout call rule. */
 function backtestSample(posts, nowMs, threshold) {
-  const cut = Number.isFinite(threshold) ? threshold : 62;
+  const cut = normalizeFlagThreshold(threshold);
   const usable = (posts || []).filter((p) => Number.isFinite(p.outcomeViews) && p.views > 0);
   const ranked = rankPosts(usable, nowMs);
   const rows = ranked.map((p) => {
@@ -596,6 +713,7 @@ function backtestSample(posts, nowMs, threshold) {
       views: p.views,
       outcomeViews: p.outcomeViews,
       multiplier,
+      band: p.score.label,
       flagged: p.score.total >= cut,
       hit: multiplier >= 3
     };
@@ -610,6 +728,7 @@ function backtestSample(posts, nowMs, threshold) {
     sample: true,
     label: "Sample backtest",
     threshold: cut,
+    thresholdContext: flagThresholdContext(cut),
     total: rows.length,
     excluded: (posts || []).length - usable.length,
     flagged: flagged.length,
@@ -633,16 +752,16 @@ function backtestSample(posts, nowMs, threshold) {
    checks stability of the scoring shape, it is not a prediction and it
    says nothing about real posts. */
 function sensitivityBacktest(posts, nowMs, threshold) {
-  const cut = Number.isFinite(threshold) ? threshold : 62;
+  const cut = normalizeFlagThreshold(threshold);
   const usable = (posts || []).filter((p) => p && Number.isFinite(p.outcomeViews) && p.outcomeViews >= 0 && Number.isFinite(Number(p.views)) && Number(p.views) > 0);
   const pct = (n, d) => (d ? Math.round((n / d) * 1000) / 10 : 0);
   const isHit = (p) => p.outcomeViews / Number(p.views) >= 3;
   const hits = usable.filter(isHit).length;
 
-  const thresholdRows = [45, 55, 62, 70, 78, 85].map((t) => {
+  const thresholdRows = FLAG_THRESHOLD.sweep.map((t) => {
     const bt = backtestSample(usable, nowMs, t);
     return {
-      threshold: t, flagged: bt.flagged, flaggedHits: bt.flaggedHits,
+      threshold: t, band: scoreBand(t).label, context: flagThresholdContext(t), flagged: bt.flagged, flaggedHits: bt.flaggedHits,
       flaggedHitRate: bt.flaggedHitRate, recall: bt.recall,
       viewsOnlyHitRate: bt.viewsOnlyHitRate
     };
@@ -685,6 +804,7 @@ function sensitivityBacktest(posts, nowMs, threshold) {
     sample: true,
     label: "Sample sensitivity backtest",
     threshold: cut,
+    thresholdContext: flagThresholdContext(cut),
     total: usable.length,
     excluded: (posts || []).length - usable.length,
     hits,
@@ -943,7 +1063,7 @@ function importedSummary(ranked) {
 /* Brief from the top three imported posts. Rule based, not AI: it names
    the actual titles, creators and rates that earned the top spots, so
    every line can be checked against the board above it. */
-function importedBrief(ranked) {
+function importedBrief(ranked, threshold) {
   const top = (ranked || []).slice(0, 3);
   if (!top.length) return null;
   const hooks = {};
@@ -959,8 +1079,15 @@ function importedBrief(ranked) {
   ].sort((a, b) => b.rate - a.rate);
   const tags = [...new Set(top.flatMap((p) => p.tags || []))].slice(0, 4);
   const first = top[0];
+  const flag = flaggedSummary(ranked, threshold);
   return {
     source: "imported",
+    threshold: flag.threshold,
+    thresholdContext: flag.context,
+    flaggedCount: flag.flagged,
+    boardCount: flag.total,
+    topBand: first.score && first.score.band ? first.score.band.label : scoreBand(first.score ? first.score.total : 0).label,
+    thresholdLine: flag.flagged + " of " + flag.total + " posts in your imported data flag at " + flag.threshold + "+ (" + flag.context + "). The brief is built from your top three either way, and moving the flag line recounts posts without changing scores.",
     hookType,
     platforms,
     tags,
@@ -993,6 +1120,6 @@ function sampleCsvTemplate() {
   ].join("\n");
 }
 
-const api = { PLATFORM_COST, PLATFORM_LABEL, SCORE_WEIGHTS, SCORE_SAFEGUARDS, smallCreatorPoints, CSV_REQUIRED_COLUMNS, CSV_OPTIONAL_COLUMNS, CSV_MAX_ROWS, clamp, formatCount, sourceLabel, scorePost, rankPosts, filterByTopic, normalizeNiche, nicheSlug, hashSeed, sampleBoardForNiche, boardForNiche, patternBrief, sweepCost, shareText, makeSavedBoard, upsertSavedBoard, removeSavedBoard, parseSavedBoards, normalizeAlertPrefs, parseAlertPrefs, alertMatches, backtestSample, sensitivityBacktest, parseCsvRows, parseCsvCount, normalizePlatform, platformLabel, classifyHook, parseImportedCsv, importedSummary, importedBrief, sampleCsvTemplate };
+const api = { PLATFORM_COST, PLATFORM_LABEL, SCORE_WEIGHTS, SCORE_SAFEGUARDS, SCORE_BANDS, FLAG_THRESHOLD, scoreBand, flagThresholdContext, validateFlagThreshold, normalizeFlagThreshold, bandCounts, flaggedSummary, smallCreatorPoints, CSV_REQUIRED_COLUMNS, CSV_OPTIONAL_COLUMNS, CSV_MAX_ROWS, clamp, formatCount, sourceLabel, scorePost, rankPosts, filterByTopic, normalizeNiche, nicheSlug, hashSeed, sampleBoardForNiche, boardForNiche, patternBrief, sweepCost, shareText, makeSavedBoard, upsertSavedBoard, removeSavedBoard, parseSavedBoards, normalizeAlertPrefs, parseAlertPrefs, alertMatches, backtestSample, sensitivityBacktest, parseCsvRows, parseCsvCount, normalizePlatform, platformLabel, classifyHook, parseImportedCsv, importedSummary, importedBrief, sampleCsvTemplate };
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 if (typeof window !== "undefined") window.LoopbreakCore = api;

@@ -989,3 +989,75 @@ html[data-theme="light"] .safeguardGrid article,html[data-theme="light"] .traceS
 html[data-theme="light"] .safeguardGrid p,html[data-theme="light"] .traceSafeguards ul,html[data-theme="light"] .traceSafeguardsNone{color:#47665a}
 html[data-theme="light"] .traceSafeguards strong{color:#b45309}
 @media(min-width:760px){.safeguardGrid{grid-template-columns:1fr 1fr}}
+
+/* ---------- Score bands and flag threshold ---------- */
+.bandPanel{border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 14px;background:var(--inset)}
+.bandPanelHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:30px}
+.bandPanelHead h3{margin:0;font-size:17px}
+.bandPanelHead .sampleTag{margin-left:auto}
+.bandBar{position:relative;display:flex;border-radius:14px;margin-bottom:14px}
+.bandSeg{position:relative;z-index:1;display:grid;align-content:center;gap:1px;padding:10px 8px;min-height:66px;color:#fff;overflow:hidden}
+.bandSeg:first-child{border-radius:14px 0 0 14px}
+.bandSeg:last-of-type{border-radius:0 14px 14px 0}
+.bandSeg strong{font-size:13px;line-height:1.15}
+.bandSeg small{font-size:10.5px;font-weight:750;opacity:.92;line-height:1.25}
+.seg-thin{background:linear-gradient(150deg,#8fa3b5,#64798c)}
+.seg-watch{background:linear-gradient(150deg,#eab308,#ca8a04);color:#2b1d02}
+.seg-strong{background:linear-gradient(150deg,#0aa58c,#047857)}
+.seg-buried-gold{background:linear-gradient(150deg,#d97706,#92400e)}
+.bandFlagMarker{position:absolute;top:-7px;bottom:-7px;width:3px;margin-left:-1.5px;border-radius:3px;background:#ea580c;box-shadow:0 0 0 2px rgba(255,255,255,.85);z-index:0}
+.bandFlagMarker::after{content:"flag";position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:9px;font-weight:950;letter-spacing:.1em;text-transform:uppercase;color:#c2410c;background:#fff7ed;border:1px solid #fdba74;border-radius:999px;padding:1px 6px}
+.flagControl{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
+.flagControl label{font-weight:850;font-size:14px}
+.flagControl input[type=range]{width:100%;accent-color:#047857;height:32px;min-width:0}
+.flagNumberWrap{display:inline-flex;align-items:center;gap:3px;font-weight:850;color:var(--muted)}
+.flagNumberWrap input{width:62px;padding:9px 8px;border-radius:11px;border:1px solid var(--line-strong);background:var(--panel);color:var(--text);font:inherit;font-weight:900;text-align:center}
+.flagRecount{margin:10px 0 0;font-weight:800;font-size:15.5px;line-height:1.45;color:var(--emerald2)}
+.flagError{margin:8px 0 0;color:#c2410c;font-weight:800}
+.bandPanel .fineprint{margin:8px 0 0}
+.bandTag{border-radius:999px;padding:3px 10px;font-size:12px;border:1px solid}
+.band-thin{color:#475569;border-color:#cbd5e1;background:rgba(100,121,140,.12)}
+.band-watch{color:#854d0e;border-color:#fde68a;background:rgba(234,179,8,.14)}
+.band-strong{color:#047857;border-color:#a9dfc2;background:rgba(10,165,140,.12)}
+.band-buried-gold{color:#92400e;border-color:#fcd34d;background:rgba(217,119,6,.14)}
+.ringTick{stroke:#0c1f18;stroke-width:2.2;stroke-linecap:round;opacity:.5}
+.bandRing-thin .ringValue{stroke:#64798c}
+.bandRing-watch .ringValue{stroke:#ca8a04}
+.bandRing-strong .ringValue{stroke:#0aa58c}
+.bandRing-buried-gold .ringValue{stroke:#d97706}
+.scoreBar{position:relative;height:12px;border-radius:999px;margin:2px 0 14px}
+.scoreSegs{position:absolute;inset:0;display:flex;border-radius:999px;overflow:hidden;opacity:.42}
+.scoreSeg{display:block;height:100%}
+.scoreFill{position:absolute;left:0;top:0;bottom:0;border-radius:999px 0 0 999px;background:rgba(12,31,24,.30);box-shadow:inset -3px 0 0 rgba(12,31,24,.75)}
+.scoreTick{position:absolute;top:-2px;bottom:-2px;width:2px;margin-left:-1px;background:rgba(12,31,24,.65);border-radius:2px}
+.flagMarker{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;border-radius:3px;background:#ea580c;box-shadow:0 0 0 1.5px rgba(255,255,255,.9);z-index:2}
+.briefThreshold{margin:0 0 12px;padding:11px 14px;border-radius:13px;border:1px solid var(--line);background:var(--inset);color:var(--muted);font-size:14px;font-weight:750}
+.traceBand{margin:0;padding:12px 13px;border-radius:14px;border:1px solid var(--line);background:var(--inset);color:var(--muted);font-size:13px;line-height:1.55}
+.traceBand strong{color:var(--text)}
+.bandGrid{display:grid;gap:10px;margin:12px 0}
+.bandCard{background:var(--inset);border:1px solid var(--line);border-left:6px solid var(--line-strong);border-radius:16px;padding:14px 16px}
+.bandCard strong{display:block;margin-bottom:6px;font-size:15.5px}
+.bandCard strong span{color:var(--muted);font-size:13px}
+.bandCard p{margin:0 0 7px;color:var(--muted);font-size:13.5px;line-height:1.55}
+.bandCard-thin{border-left-color:#64798c}
+.bandCard-watch{border-left-color:#ca8a04}
+.bandCard-strong{border-left-color:#0aa58c}
+.bandCard-buried-gold{border-left-color:#d97706}
+.sweepBand{display:block;color:var(--faint);font-size:11.5px;font-weight:750;margin-top:2px}
+tr.sweepCurrent td{background:rgba(234,88,12,.10);font-weight:800}
+html[data-theme="light"] .bandPanel{background:#f8fcf9;border-color:#dcebe2}
+html[data-theme="light"] .flagRecount{color:#047857}
+html[data-theme="light"] .flagNumberWrap input{background:#fff;border-color:#a9dfc2;color:#0c1f18}
+html[data-theme="light"] .briefThreshold,html[data-theme="light"] .traceBand,html[data-theme="light"] .bandCard{background:#f8fcf9;border-color:#dcebe2;color:#47665a}
+html[data-theme="light"] .bandCard p{color:#47665a}
+html[data-theme="light"] .traceBand strong{color:#0c1f18}
+@media(min-width:760px){.bandGrid{grid-template-columns:1fr 1fr}}
+@media(max-width:430px){
+  .bandPanel{padding:14px 12px}
+  .bandSeg{padding:9px 5px;min-height:72px}
+  .bandSeg strong{font-size:11px}
+  .bandSeg small{font-size:9.5px}
+  .flagControl{grid-template-columns:1fr auto}
+  .flagControl label{grid-column:1/-1}
+  .flagNumberWrap input{width:56px}
+}

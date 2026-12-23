@@ -76,12 +76,57 @@ function avatarImg(post, cls) {
   const m = mediaFor(post);
   return `<img class="${cls}" src="assets/avatars/${m[1]}.jpg" alt="" loading="lazy" width="128" height="128">`;
 }
+/* Band cut ticks on the ring, at the exact SCORE_BANDS lines from core.js.
+   The ring starts at the top and fills clockwise, so each tick sits at
+   its cut point on the same 0 to 100 scale as the fill. */
+function ringTicks() {
+  return C.SCORE_BANDS.filter((b) => b.min > 0).map((b) => {
+    const angle = (-90 + (b.min / 100) * 360) * Math.PI / 180;
+    const x1 = (32 + 21.5 * Math.cos(angle)).toFixed(1);
+    const y1 = (32 + 21.5 * Math.sin(angle)).toFixed(1);
+    const x2 = (32 + 30 * Math.cos(angle)).toFixed(1);
+    const y2 = (32 + 30 * Math.sin(angle)).toFixed(1);
+    return `<line class="ringTick ringTick-${b.key}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><title>${esc(b.label)} starts at ${b.min}</title></line>`;
+  }).join("");
+}
+function bandOf(post) {
+  return (post.score && post.score.band) || C.scoreBand(post.score ? post.score.total : 0);
+}
+/* Segment width on the 0 to 100 scale: from this band cut to the next
+   band cut, or to 100 for Buried gold. Thin 45, Watch 17, Strong 16,
+   Buried gold 22, so segment edges land exactly on the cuts. */
+function bandSegmentWidth(band) {
+  const higher = C.SCORE_BANDS.filter((b) => b.min > band.min).sort((a, b) => a.min - b.min)[0];
+  return (higher ? higher.min : 100) - band.min;
+}
+function bandTag(post) {
+  const band = bandOf(post);
+  return `<span class="tag bandTag band-${band.key}">${esc(band.label)} ${esc(band.rangeLabel)}</span>`;
+}
+/* Segmented score bar for one card: band segments to scale, the post
+   fill, cut ticks, and the user flag line marker that moves live when
+   the threshold changes. Scores themselves never move. */
+function scoreBar(post) {
+  const total = Math.max(0, Math.min(100, post.score.total));
+  const band = bandOf(post);
+  const segments = C.SCORE_BANDS.slice().reverse().map((b) =>
+    `<span class="scoreSeg seg-${b.key}" style="width:${bandSegmentWidth(b)}%" title="${esc(b.label)} ${esc(b.rangeLabel)}"></span>`).join("");
+  const ticks = C.SCORE_BANDS.filter((b) => b.min > 0).map((b) =>
+    `<i class="scoreTick" style="left:${b.min}%" title="${esc(b.label)} starts at ${b.min}"></i>`).join("");
+  return `<div class="scoreBar" role="img" aria-label="Score ${total} out of 100, ${esc(band.label)} band ${esc(band.rangeLabel)}. Band cuts at ${C.SCORE_BANDS.filter((b) => b.min > 0).map((b) => b.min).join(", ")}. Flag line at ${state.alertPrefs.threshold}.">
+    <span class="scoreSegs" aria-hidden="true">${segments}</span>
+    <span class="scoreFill" style="width:${total}%" aria-hidden="true"></span>
+    ${ticks}
+    <i class="flagMarker" data-flag-marker style="left:${state.alertPrefs.threshold}%" title="Your flag line at ${state.alertPrefs.threshold}"></i>
+  </div>`;
+}
 function scoreRing(post) {
   const total = Math.max(0, Math.min(100, post.score.total));
+  const band = bandOf(post);
   const c = 2 * Math.PI * 26;
   const off = (c * (1 - total / 100)).toFixed(1);
-  return `<div class="scoreRing scoreRingInline" role="img" aria-label="Gold score ${total} out of 100">
-    <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ringTrack" cx="32" cy="32" r="26"/><circle class="ringValue" cx="32" cy="32" r="26" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off}"/></svg>
+  return `<div class="scoreRing scoreRingInline bandRing-${band.key}" role="img" aria-label="Gold score ${total} out of 100, ${esc(band.label)} band ${esc(band.rangeLabel)}">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ringTrack" cx="32" cy="32" r="26"/><circle class="ringValue" cx="32" cy="32" r="26" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off}"/>${ringTicks()}</svg>
     <span class="scoreNum">${total}</span><span class="scoreWord">Gold</span>
   </div>`;
 }
@@ -140,6 +185,7 @@ function scoreTrace(p, open) {
       <p class="traceSource"><strong>Source:</strong> ${esc(b.source.label)}. ${p.sourceKind === "imported" ? "Every input below is read from your CSV row for this post." : "Every input below is that sample post's own numbers, not live platform data."}</p>
       ${rows}
       ${(b.safeguards && b.safeguards.length) ? `<div class="traceSafeguards"><strong>Safeguards applied</strong><ul>${b.safeguards.map((g) => `<li><b>${esc(g.label)}.</b> ${esc(g.detail)}</li>`).join("")}</ul></div>` : `<p class="traceSafeguardsNone">No safeguards fired on this post. The numbers were usable as provided.</p>`}
+      ${b.band ? `<p class="traceBand"><strong>${esc(b.band.label)} (${esc(b.band.rangeLabel)}).</strong> ${esc(b.band.meaning)} ${esc(b.band.why)}</p>` : ""}
       <p class="traceTotal">Components add to ${b.rawTotal}, rounded to <b>${b.total}/100</b>. ${esc(b.formula)}</p>
     </div>
   </details>`;
@@ -164,6 +210,94 @@ function cardBanner(p, i) {
   </div>`;
 }
 
+/* Board band legend and flag control, rendered from SCORE_BANDS and
+   flaggedSummary in core.js. The segmented bar is to scale, counts are
+   the whole current board (sample or imported, before platform filter),
+   and the flag line marker sits at the user threshold. */
+function flagRecountText(summary) {
+  const kind = state.mode === "imported" ? "imported" : "sample";
+  return summary.flagged + " of " + summary.total + " " + kind + " posts flagged at " + summary.threshold + "+ (" + summary.context + ") on this board" +
+    (state.platform !== "all" ? ", counted across the whole board before the platform filter" : "") +
+    ". Moving the line recounts posts only. No score changes.";
+}
+function renderBandPanel() {
+  const summary = C.flaggedSummary(state.ranked, state.alertPrefs.threshold);
+  const counts = {};
+  summary.bands.forEach((b) => { counts[b.key] = b.count; });
+  const segments = C.SCORE_BANDS.slice().reverse().map((b) => `
+      <span class="bandSeg seg-${b.key}" style="width:${bandSegmentWidth(b)}%">
+        <strong>${esc(b.label)}</strong><small>${b.min === 0 ? esc(b.rangeLabel) : b.min + "+"}</small><small data-band-count="${b.key}">${counts[b.key]} post${counts[b.key] === 1 ? "" : "s"}</small>
+      </span>`).join("");
+  $("bandPanel").innerHTML = `
+    <div class="bandPanelHead">
+      <h3>Score bands and your flag line</h3>
+      <span class="sampleTag">${state.mode === "imported" ? "Your imported data" : "Sample board"}</span>
+    </div>
+    <div class="bandBar" role="img" aria-label="Score bands to scale: ${C.SCORE_BANDS.map((b) => b.label + " " + b.rangeLabel).join(", ")}. Flag line at ${summary.threshold}.">
+      ${segments}
+      <i class="bandFlagMarker" data-flag-marker style="left:${summary.threshold}%" title="Your flag line at ${summary.threshold}"></i>
+    </div>
+    <div class="flagControl">
+      <label for="flagThreshold">Flag threshold</label>
+      <input type="range" id="flagThreshold" min="${C.FLAG_THRESHOLD.min}" max="${C.FLAG_THRESHOLD.max}" step="1" value="${summary.threshold}" aria-describedby="flagRecount">
+      <span class="flagNumberWrap"><input type="number" id="flagThresholdNumber" min="${C.FLAG_THRESHOLD.min}" max="${C.FLAG_THRESHOLD.max}" step="1" value="${summary.threshold}" inputmode="numeric" aria-label="Flag threshold number, ${C.FLAG_THRESHOLD.min} to ${C.FLAG_THRESHOLD.max}"><span>/100</span></span>
+    </div>
+    <p class="flagRecount" id="flagRecount" aria-live="polite">${esc(flagRecountText(summary))}</p>
+    <p class="flagError" id="flagError" role="alert" hidden></p>
+    <p class="fineprint">Default ${C.FLAG_THRESHOLD.default} is the Strong cut, so flagged means Strong or Buried gold until you move it. Range ${C.FLAG_THRESHOLD.min} to ${C.FLAG_THRESHOLD.max}. Saved on this device as you move it, and shared with local alerts and the backtest headline below. Tick marks on each score ring and bar sit at the band cuts.</p>`;
+  $("flagThreshold").addEventListener("input", (e) => setFlagThreshold(e.target.value, "board-slider"));
+  const number = $("flagThresholdNumber");
+  number.addEventListener("input", () => {
+    const checked = C.validateFlagThreshold(number.value);
+    if (checked.ok) { showFlagError(""); setFlagThreshold(checked.value, "board-number"); }
+    else showFlagError(checked.error);
+  });
+  number.addEventListener("change", () => {
+    const checked = C.validateFlagThreshold(number.value);
+    setFlagThreshold(checked.value == null ? state.alertPrefs.threshold : checked.value, "board-number-commit");
+    showFlagError(checked.ok ? "" : checked.error);
+  });
+}
+function showFlagError(message) {
+  const el = $("flagError");
+  if (!el) return;
+  el.textContent = message || "";
+  el.hidden = !message;
+}
+
+/* One shared flag threshold for board, alerts, brief and backtest.
+   Persisted through the existing alert prefs on this device. Updating it
+   recounts flagged posts live and moves markers, without rescoring. */
+let backtestTimer = null;
+function setFlagThreshold(value, source) {
+  const checked = C.validateFlagThreshold(value);
+  const threshold = checked.value == null ? state.alertPrefs.threshold : checked.value;
+  state.alertPrefs = { ...state.alertPrefs, threshold };
+  try {
+    const stored = C.parseAlertPrefs(localStorage.getItem(ALERT_KEY));
+    localStorage.setItem(ALERT_KEY, JSON.stringify({ ...stored, threshold }));
+  } catch { /* storage unavailable: threshold still applies this session */ }
+  const summary = C.flaggedSummary(state.ranked, threshold);
+  document.querySelectorAll("[data-flag-marker]").forEach((marker) => {
+    marker.style.left = threshold + "%";
+    marker.title = "Your flag line at " + threshold;
+  });
+  const slider = $("flagThreshold");
+  if (slider && source !== "board-slider") slider.value = threshold;
+  const number = $("flagThresholdNumber");
+  if (number && source !== "board-number") number.value = threshold;
+  const recount = $("flagRecount");
+  if (recount) recount.textContent = flagRecountText(summary);
+  if (source !== "board-number" && source !== "board-number-commit") showFlagError(checked.ok ? "" : checked.error);
+  state.brief = state.mode === "imported"
+    ? C.importedBrief(state.ranked, threshold)
+    : C.patternBrief(state.ranked, state.topic, threshold);
+  renderBrief();
+  renderAlerts(true);
+  clearTimeout(backtestTimer);
+  backtestTimer = setTimeout(renderBacktest, 160);
+}
+
 function renderBoard() {
   const filtered = state.platform === "all" ? state.ranked : state.ranked.filter((p) => p.platform === state.platform);
   const imported = state.mode === "imported";
@@ -172,6 +306,7 @@ function renderBoard() {
   $("boardSub").textContent = imported
     ? `Your imported data: ${state.ranked.length} post${state.ranked.length === 1 ? "" : "s"} from your CSV, scored in this browser with the same weights as the sample board. Ranked by saves, shares and replies per view, plus outlier and freshness. Views alone score zero. Open the score breakdown on any post to trace its weights, inputs and points back to your row.`
     : `Sample board for "${state.topic}", built for this niche. Ranked by saves, shares and replies per view, plus outlier and freshness. Views alone score zero. Open the score breakdown on any post to trace its weights, inputs, points and sample source.`;
+  renderBandPanel();
   $("board").innerHTML = filtered.length ? filtered.map((p, i) => `
     <article class="card${i === 0 ? " top" : ""}">
       ${cardBanner(p, i)}
@@ -180,7 +315,7 @@ function renderBoard() {
           <div class="creatorRow">${p.sourceKind === "imported" ? "" : avatarImg(p, "creatorAvatar")}<span class="creatorName">${esc(p.creator)}</span><span>${p.sourceKind === "imported" && !p.followersKnown ? "followers not in CSV" : C.formatCount(p.followers) + " followers"}</span><span>${p.sourceKind === "imported" && !p.ageHoursKnown ? "age not in CSV" : p.score.ageHours + "h old"}</span></div>
           ${scoreRing(p)}
         </div>
-        <div class="meta"><span class="tag">${esc(p.score.label)}</span><span class="sampleTag">${p.sourceKind === "imported" ? "Your imported data" : "Sample preview"}</span></div>
+        <div class="meta">${bandTag(p)}<span class="sampleTag">${p.sourceKind === "imported" ? "Your imported data" : "Sample preview"}</span></div>
         <h3>${esc(p.caption)}</h3>
         <div class="meta"><span>Hook: ${esc(p.hook)}</span><span>${esc((p.tags || []).join(" "))}</span></div>
         <div class="metrics">
@@ -191,6 +326,7 @@ function renderBoard() {
           <span class="metric"><b>${p.score.outlier}x</b> typical</span>
         </div>
         <p class="why">${esc(whyLine(p))}</p>
+        ${scoreBar(p)}
         <div class="cardActions">
           <button type="button" class="callBtn${state.callId === p.id ? " picked" : ""}" data-call="${p.id}">${state.callId === p.id ? "Your call" : "Call it"}</button>
           <button type="button" class="ghostBtn" data-copy="${p.id}">Copy share text</button>
@@ -215,7 +351,8 @@ function renderBrief() {
       <span>Strongest signal: ${esc(b.strongestSignal)} at ${b.strongestSignal === "Saves" ? b.saveRatePct : b.strongestSignal === "Shares" ? b.shareRatePct : b.replyRatePct}% of views</span>
       <span class="sampleTag">Your imported data</span>
     </div>
-    <div class="briefThumbs">${state.ranked.slice(0, 3).map((p) => `<figure><div class="briefDataThumb"><strong>${p.score.total}</strong><span>gold score</span></div><figcaption><span>${esc(p.creator)}</span><b>${C.formatCount(p.views)} views</b></figcaption></figure>`).join("")}</div>
+    ${b.thresholdLine ? `<p class="briefThreshold">${esc(b.thresholdLine)}</p>` : ""}
+    <div class="briefThumbs">${state.ranked.slice(0, 3).map((p) => `<figure><div class="briefDataThumb"><strong>${p.score.total}</strong><span>${esc(bandOf(p).label)}</span></div><figcaption><span>${esc(p.creator)}</span><b>${C.formatCount(p.views)} views</b></figcaption></figure>`).join("")}</div>
     <div class="briefGrid">${b.ideas.map((idea, i) => `<article><strong>Move ${i + 1}</strong><p>${esc(idea)}</p></article>`).join("")}</div>`;
     return;
   }
@@ -227,7 +364,8 @@ function renderBrief() {
       <span>Post window: ${esc(b.windowText)}</span>
       <span>Tags: ${esc(b.tags.join(" "))}</span>
     </div>
-    <div class="briefThumbs">${state.ranked.slice(0, 3).map((p) => `<figure>${thumbImg(p, "briefThumb")}<figcaption>${avatarImg(p, "miniAvatar")}<span>${esc(p.creator)}</span><b>${p.score.total} gold</b></figcaption></figure>`).join("")}</div>
+    ${b.thresholdLine ? `<p class="briefThreshold">${esc(b.thresholdLine)}</p>` : ""}
+    <div class="briefThumbs">${state.ranked.slice(0, 3).map((p) => `<figure>${thumbImg(p, "briefThumb")}<figcaption>${avatarImg(p, "miniAvatar")}<span>${esc(p.creator)}</span><b>${p.score.total} ${esc(bandOf(p).label)}</b></figcaption></figure>`).join("")}</div>
     <div class="briefGrid">${b.ideas.map((idea, i) => `<article><strong>Move ${i + 1}</strong><p>${esc(idea)}</p></article>`).join("")}</div>`;
 }
 
@@ -240,7 +378,7 @@ function currentCall() {
 function renderCall() {
   const p = currentCall();
   if (!p) { $("callBody").innerHTML = ""; return; }
-  $("callBody").innerHTML = `<div class="callPick">${p.sourceKind === "imported" ? `<div class="callDataThumb"><strong>${p.score.total}</strong><span>gold</span></div>` : thumbImg(p, "callThumb")}<div><strong>Your call:</strong> ${esc(p.caption)} <span class="tag">Gold score ${p.score.total}/100</span><div class="creatorRow">${avatarImg(p, "creatorAvatar")}<span class="creatorName">${esc(p.creator || "")}</span></div><span class="fineprint">Check back in seven days. If views at least triple, your call lands.</span></div></div>`;
+  $("callBody").innerHTML = `<div class="callPick">${p.sourceKind === "imported" ? `<div class="callDataThumb"><strong>${p.score.total}</strong><span>gold</span></div>` : thumbImg(p, "callThumb")}<div><strong>Your call:</strong> ${esc(p.caption)} <span class="tag">Gold score ${p.score.total}/100, ${esc(bandOf(p).label)} ${esc(bandOf(p).rangeLabel)}</span><div class="creatorRow">${avatarImg(p, "creatorAvatar")}<span class="creatorName">${esc(p.creator || "")}</span></div><span class="fineprint">Check back in seven days. If views at least triple, your call lands.</span></div></div>`;
   $("callStatus").textContent = "Call saved on this device. Share the card so friends can make their own call.";
 }
 
@@ -314,7 +452,7 @@ function renderSaved() {
       <div class="savedMain">${thumbImg({ id: (b.postIds || [])[0] || b.topic }, "savedThumb")}
       <div>
         <strong>${esc(b.topic)}</strong> <span class="sampleTag">Sample board</span>
-        <p class="fineprint">Saved ${esc(new Date(b.savedAt).toLocaleString())} on this device. Top gold score ${b.topScore}/100. ${esc(b.topCaption || "")}</p>
+        <p class="fineprint">Saved ${esc(new Date(b.savedAt).toLocaleString())} on this device. Top gold score ${b.topScore}/100 (${esc(b.topBand || C.scoreBand(b.topScore).label)}). ${esc(b.topCaption || "")}</p>
       </div></div>
       <div class="cardActions">
         <button type="button" class="ghostBtn" data-load-board="${esc(b.topic)}">Load</button>
@@ -335,15 +473,20 @@ function renderSaved() {
   }));
 }
 
-function renderAlerts() {
+function renderAlerts(preserveToggle) {
   const prefs = state.alertPrefs;
-  $("alertEnabled").checked = prefs.enabled;
+  if (!preserveToggle) $("alertEnabled").checked = prefs.enabled;
+  const alertSlider = $("alertThreshold");
+  alertSlider.min = C.FLAG_THRESHOLD.min;
+  alertSlider.max = C.FLAG_THRESHOLD.max;
   $("alertThreshold").value = prefs.threshold;
   $("alertThresholdOut").textContent = prefs.threshold;
   const matches = C.alertMatches(state.ranked, prefs);
+  const flagSummary = C.flaggedSummary(state.ranked, prefs.threshold);
+  $("alertBandContext").textContent = "Flag line " + prefs.threshold + "+ is " + C.flagThresholdContext(prefs.threshold) + ". " + flagSummary.flagged + " of " + flagSummary.total + " posts on the current " + (state.mode === "imported" ? "imported" : "sample") + " board flag at that line. This is the same line as the board and backtest, saved on this device. Moving it recounts posts, scores do not change.";
   $("alertStatus").textContent = prefs.enabled
-    ? "Local alerts on, threshold " + prefs.threshold + ". Stored on this device only. No email, push or message is sent."
-    : "Local alerts off. Stored on this device only. No email, push or message is sent.";
+    ? "Local alerts on, flag threshold " + prefs.threshold + ". Stored on this device only. No email, push or message is sent."
+    : "Local alerts off. The flag line still drives the board count and backtest. Stored on this device only. No email, push or message is sent.";
   $("alertMatches").innerHTML = prefs.enabled
     ? (matches.length
       ? `<p class="alertHit">Local alert check for ${state.mode === "imported" ? "your imported data" : '"' + esc(state.topic) + '"'}: ${matches.length} ${state.mode === "imported" ? "imported" : "sample"} post${matches.length === 1 ? "" : "s"} at or above ${prefs.threshold}. Nothing was sent.</p>`
@@ -369,7 +512,8 @@ function pooledSamplePosts() {
 
 function renderBacktest() {
   const G = C.SCORE_SAFEGUARDS;
-  const sens = C.sensitivityBacktest(pooledSamplePosts(), now);
+  const flagThreshold = state.alertPrefs.threshold;
+  const sens = C.sensitivityBacktest(pooledSamplePosts(), now, flagThreshold);
   const safeguardCards = [
     ["Tiny views cannot max the score", `Effort and velocity are multiplied by views / (views + ${G.confidencePriorViews}). A rate from 10 views is a rumour, a rate from 40,000 views is evidence.`],
     ["Impossible counts are clamped", "Saves, shares, replies or likes above views are clamped to views and flagged on the card. Past 3x views, effort and velocity shrink further."],
@@ -379,20 +523,26 @@ function renderBacktest() {
     ["Bot like rows shrink", "Identical saves, shares and replies at volume shrink as bot like, and duplicate rows with identical numbers shrink each other. Negative, NaN and Infinity inputs count as 0 and are flagged."],
     ["No follower cliff", "The small creator bonus slides from 10 under 40K followers to 5 at 60K, holds 5 to 200K, then slides to 0 at 300K. One follower never moves the score by 5 points."]
   ];
-  const thresholdRows = sens.thresholds.map((r) => `<tr><td>${r.threshold}+</td><td>${r.flagged} of ${sens.total}</td><td>${r.flaggedHitRate}%</td><td>${r.recall}%</td><td>${r.viewsOnlyHitRate}%</td></tr>`).join("");
+  const thresholdRows = sens.thresholds.map((r) => `<tr${r.threshold === flagThreshold ? ' class="sweepCurrent"' : ""}><td>${r.threshold}+<small class="sweepBand">${esc(r.context)}</small></td><td>${r.flagged} of ${sens.total}</td><td>${r.flaggedHitRate}%</td><td>${r.recall}%</td><td>${r.viewsOnlyHitRate}%</td></tr>`).join("");
   const variantRows = sens.variants.map((v) => `<tr><td>${esc(v.label)}</td><td>${v.topPickScore}/100</td><td>${v.flagged}</td><td>${v.flaggedHitRate}%</td><td>${v.recall}%</td><td>${v.meanScore}</td></tr>`).join("");
-  const bt = state.backtest;
+  const bt = state.mode === "sample" ? C.backtestSample(state.ranked, now, flagThreshold) : state.backtest;
+  const pooledCounts = {};
+  C.bandCounts(C.rankPosts(pooledSamplePosts(), now)).forEach((b) => { pooledCounts[b.key] = b.count; });
+  const bandCards = C.SCORE_BANDS.map((b) => `<article class="bandCard bandCard-${b.key}"><strong>${esc(b.label)} <span>${esc(b.rangeLabel)}</span></strong><p>${esc(b.meaning)}</p><p>${esc(b.why)}</p><p class="fineprint">${pooledCounts[b.key]} of ${sens.total} pooled sample posts sit in this band. Sample count only.</p></article>`).join("");
   const boardBlock = state.mode === "imported"
     ? `<p class="fineprint">Your imported CSV is not in this check. It has no seven day outcomes in it, and Loopbreak will not invent them for your posts. The safeguards above already ran on your imported board, and any that fired are named on each card. The numbers below are the pooled sample check only.</p>`
     : (bt && bt.total ? `
     <div class="statGrid">
-      <article><strong>${bt.flagged} of ${bt.total}</strong><span>sample posts flagged at ${bt.threshold}+ on this board</span></article>
+      <article><strong>${bt.flagged} of ${bt.total}</strong><span>sample posts flagged at your ${bt.threshold}+ line (${esc(bt.thresholdContext)}) on this board</span></article>
       <article><strong>${bt.flaggedHitRate}%</strong><span>of flagged sample posts at least tripled</span></article>
       <article><strong>${bt.overallHitRate}%</strong><span>of all sample posts on this board at least tripled</span></article>
       <article><strong>${bt.viewsOnlyHitRate}%</strong><span>hit rate picking the same count by views alone</span></article>
     </div>
     <p class="fineprint">This board: sample backtest on invented outcomes for "${esc(state.topic)}". It caught ${bt.flaggedHits} of ${bt.hits} sample breakouts (${bt.recall}% recall). This checks the scoring shape on made up history. It is not live data and not a prediction.</p>` : "");
   $("backtestBody").innerHTML = `
+    <h3 class="formulaSub">Score bands and thresholds</h3>
+    <p class="fineprint">One set of bands in core.js drives the card tags, ring ticks, board legend, local alerts, brief and this backtest. Your flag line is ${flagThreshold}+ (${esc(C.flagThresholdContext(flagThreshold))}), saved on this device. Move it on the board above and this headline recounts. The sweep below stays fixed so the shape check is comparable. Bands describe the score. They are not a promise about any real post, and the sample counts here are invented sample data.</p>
+    <div class="bandGrid">${bandCards}</div>
     <h3 class="formulaSub">Safeguards in the shipped formula</h3>
     <div class="safeguardGrid">${safeguardCards.map(([title, body]) => `<article><strong>${esc(title)}</strong><p>${esc(body)}</p></article>`).join("")}</div>
     <p class="fineprint">Views alone still add zero points. A post with huge views and no saves, shares or replies sits near the neutral floor, whatever its reach.</p>
@@ -400,7 +550,7 @@ function renderBacktest() {
     <h3 class="formulaSub">Pooled sample sensitivity check</h3>
     <div class="statGrid">
       <article><strong>${sens.total} posts</strong><span>pooled sample posts across five niches, ${sens.hits} invented breakouts (${sens.overallHitRate}%)</span></article>
-      <article><strong>${sens.flaggedHitRate}%</strong><span>hit rate at ${sens.threshold}+, flagging ${sens.flagged} posts, ${sens.recall}% recall</span></article>
+      <article><strong>${sens.flaggedHitRate}%</strong><span>sample hit rate at your ${sens.threshold}+ line (${esc(sens.thresholdContext)}), flagging ${sens.flagged} sample posts, ${sens.recall}% recall</span></article>
       <article><strong>${sens.viewsOnlyHitRate}%</strong><span>views only baseline, same ${sens.viewsOnlyPicks} picks by reach alone</span></article>
       <article><strong>${sens.stability.topPickStableCount} of ${sens.stability.variantsTested}</strong><span>weight perturbations kept the same top pick (${sens.stability.topPickStablePct}%), top three overlap ${sens.stability.topThreeOverlapPct}%</span></article>
     </div>
@@ -436,8 +586,8 @@ function run(topic) {
   $("clearImportBtn").hidden = true;
   state.topic = C.normalizeNiche(topic) || "clipping";
   state.ranked = C.rankPosts(C.boardForNiche(state.topic, SAMPLE, now));
-  state.brief = C.patternBrief(state.ranked, state.topic);
-  state.backtest = C.backtestSample(state.ranked, now);
+  state.brief = C.patternBrief(state.ranked, state.topic, state.alertPrefs.threshold);
+  state.backtest = C.backtestSample(state.ranked, now, state.alertPrefs.threshold);
   renderChips(); renderPlatformFilter(); renderBoard(); renderBrief(); renderSaved(); renderAlerts(); renderCall(); renderBacktest();
 }
 
@@ -455,13 +605,13 @@ function importCsvText(text, sourceName) {
   state.importMeta = result;
   state.platform = "all";
   state.ranked = C.rankPosts(result.posts, Date.now());
-  state.brief = C.importedBrief(state.ranked);
+  state.brief = C.importedBrief(state.ranked, state.alertPrefs.threshold);
   state.backtest = null;
   const sum = C.importedSummary(state.ranked);
   const top = state.ranked[0];
   showImportResult(`<div class="importOk">
     <strong>Your imported data is on the board.</strong>
-    <p>${sum.count} post${sum.count === 1 ? "" : "s"} scored from ${esc(sourceName)} in this browser. Nothing was uploaded. Top post: "${esc(top.caption)}" at ${top.score.total}/100. Median score ${sum.medianScore}/100 across ${C.formatCount(sum.totalViews)} total views. Saves ${sum.saveRatePct}%, shares ${sum.shareRatePct}% and replies ${sum.replyRatePct}% of views across the file.</p>
+    <p>${sum.count} post${sum.count === 1 ? "" : "s"} scored from ${esc(sourceName)} in this browser. Nothing was uploaded. Top post: "${esc(top.caption)}" at ${top.score.total}/100 (${esc(bandOf(top).label)} ${esc(bandOf(top).rangeLabel)}). Median score ${sum.medianScore}/100 across ${C.formatCount(sum.totalViews)} total views. Saves ${sum.saveRatePct}%, shares ${sum.shareRatePct}% and replies ${sum.replyRatePct}% of views across the file.</p>
     ${result.warnings.length ? `<ul>${result.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
     ${result.rowErrors.length ? `<details class="rowNotes"><summary>Row notes (${result.rowErrors.length})</summary><ul>${result.rowErrors.map((e) => `<li>${esc(e)}</li>`).join("")}</ul></details>` : ""}
   </div>`);
@@ -489,7 +639,8 @@ $("copyBriefBtn").addEventListener("click", () => {
   if (!state.brief) return;
   const head = state.mode === "imported" ? "Loopbreak brief from your imported data" : "Loopbreak brief for " + state.topic;
   const tail = state.mode === "imported" ? "" : "\nWindow: " + state.brief.windowText;
-  copyText(head + "\n" + state.brief.ideas.map((s, i) => (i + 1) + ". " + s).join("\n") + tail, "Brief copied.");
+  const flagLine = state.brief.thresholdLine ? "\n" + state.brief.thresholdLine : "";
+  copyText(head + "\n" + state.brief.ideas.map((s, i) => (i + 1) + ". " + s).join("\n") + tail + flagLine, "Brief copied.");
 });
 $("scoreCsvBtn").addEventListener("click", () => importCsvText($("csvText").value, "your pasted CSV"));
 $("csvFile").addEventListener("change", (e) => importCsvFile(e.target.files[0]));
@@ -525,9 +676,9 @@ $("saveBoardBtn").addEventListener("click", () => {
   renderSaved();
   toast("Board saved on this device.");
 });
-$("alertThreshold").addEventListener("input", (e) => { $("alertThresholdOut").textContent = e.target.value; });
+$("alertThreshold").addEventListener("input", (e) => setFlagThreshold(e.target.value, "alert-slider"));
 $("saveAlertBtn").addEventListener("click", () => {
-  state.alertPrefs = C.normalizeAlertPrefs({ enabled: $("alertEnabled").checked, threshold: Number($("alertThreshold").value) });
+  state.alertPrefs = C.normalizeAlertPrefs({ enabled: $("alertEnabled").checked, threshold: state.alertPrefs.threshold });
   localStorage.setItem(ALERT_KEY, JSON.stringify(state.alertPrefs));
   renderAlerts();
   toast("Alert preference saved on this device. Nothing was sent.");
