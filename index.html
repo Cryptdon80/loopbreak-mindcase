@@ -36,12 +36,6 @@
 
 <div class="menuBackdrop" id="menuBackdrop" hidden></div>
 <aside class="siteMenu" id="siteMenu" aria-label="Menu" aria-hidden="true">
-  <div class="menuHead">
-    <span class="menuBrand">
-      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3v5h-5"/><path d="M8.5 15.5 15.5 8.5"/></svg>
-      Loopbreak
-    </span>
-  </div>
   <form class="menuSearch" id="menuSearchForm" autocomplete="off">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m20 20-3.8-3.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
     <input id="menuTopicInput" type="search" placeholder="Search niche" aria-label="Search a niche">
@@ -437,25 +431,42 @@
   var menuBtn = document.getElementById("menuBtn");
   var menu = document.getElementById("siteMenu");
   var backdrop = document.getElementById("menuBackdrop");
-  var topbar = document.querySelector(".topbar");
   if (!menuBtn || !menu || !backdrop) return;
-  function setMenu(open) {
+  function isOpen() { return document.body.classList.contains("menuOpen"); }
+  function setMenu(open, focusBtn) {
     document.body.classList.toggle("menuOpen", open);
     menuBtn.setAttribute("aria-expanded", String(open));
     menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
     menu.setAttribute("aria-hidden", String(!open));
     backdrop.hidden = !open;
-    if (!open) menuBtn.focus();
+    if (!open && focusBtn) menuBtn.focus({ preventScroll: true });
   }
-  menuBtn.addEventListener("click", function () {
-    setMenu(!document.body.classList.contains("menuOpen"));
+  function jumpTo(hash) {
+    var el = hash === "#top" ? document.querySelector("main") : document.querySelector(hash);
+    if (!el) return;
+    var top = hash === "#top" ? 0 : el.getBoundingClientRect().top + window.scrollY - 84;
+    window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
+  }
+  menuBtn.addEventListener("click", function () { setMenu(!isOpen(), false); });
+  backdrop.addEventListener("click", function () { setMenu(false, true); });
+  menu.querySelectorAll("a[href^='#']").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      e.preventDefault();
+      var hash = a.getAttribute("href");
+      setMenu(false, false);
+      try { history.pushState(null, "", hash); } catch (err) {}
+      jumpTo(hash);
+      requestAnimationFrame(function () { jumpTo(hash); });
+      setTimeout(function () { jumpTo(hash); }, 350);
+    });
   });
-  if (topbar) topbar.addEventListener("click", function (e) {
-    if (document.body.classList.contains("menuOpen") && !e.target.closest("#menuBtn")) setMenu(false);
-  });
-  backdrop.addEventListener("click", function () { setMenu(false); });
-  menu.querySelectorAll("a").forEach(function (a) {
-    a.addEventListener("click", function () { setMenu(false); });
+  var brand = document.querySelector(".topbar .brand");
+  if (brand) brand.addEventListener("click", function (e) {
+    if (!isOpen()) return;
+    e.preventDefault();
+    setMenu(false, false);
+    try { history.pushState(null, "", "#top"); } catch (err) {}
+    jumpTo("#top");
   });
   var menuSearch = document.getElementById("menuSearchForm");
   if (menuSearch) menuSearch.addEventListener("submit", function (e) {
@@ -463,12 +474,13 @@
     var topic = document.getElementById("menuTopicInput").value.trim();
     if (!topic) return;
     document.getElementById("topicInput").value = topic;
-    setMenu(false);
+    setMenu(false, false);
     document.getElementById("searchForm").requestSubmit();
-    document.getElementById("boardSection").scrollIntoView({ behavior: "smooth" });
+    jumpTo("#boardSection");
+    setTimeout(function () { jumpTo("#boardSection"); }, 350);
   });
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && document.body.classList.contains("menuOpen")) setMenu(false);
+    if (e.key === "Escape" && isOpen()) setMenu(false, true);
   });
 })();
 </script>

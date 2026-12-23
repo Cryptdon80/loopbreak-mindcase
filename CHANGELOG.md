@@ -78,3 +78,6 @@
 - Motion: new cards use the sleek 3D tilt layer with a gradient edge and reduced motion guard. Hamburger lines become an X while open, menu words with small arrows unchanged.
 - Honest limits kept: Mindcase is not connected, sample boards are invented, no live platform data, no measured 7 day outcomes, no message is sent.
 - Tests 59 passing. Writeup note: the growth loop is the share kit plus digest, but real users still need the live Mindcase sweep and a public link. Say that plainly.
+
+## 2026-12-23 menu repair
+Single header and single right panel. Duplicate menu brand removed, panel no longer slides across the page or sticks, menu links jump instantly to their sections, X, Escape and backdrop all close and revert the icon.

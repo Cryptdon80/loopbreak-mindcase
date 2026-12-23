@@ -306,7 +306,8 @@ test("menu words only, no icons, small arrows, search on top, no top chips", () 
   assert.ok(!menu.includes("menuCta"), "bottom call to action replaced by top actions");
   for (const id of ["menuThemeBtn", "menuSaveBtn"]) assert.ok(!menu.includes('id="' + id + '"'), id + " chip removed");
   assert.ok(html.includes('document.getElementById("searchForm").requestSubmit()'), "menu search runs the real board search");
-  assert.ok(menu.includes("Loopbreak"), "own branding stays");
+  assert.ok(!menu.includes("menuHead"), "no duplicate brand header inside the menu panel");
+  assert.equal((html.match(/class="brand"/g) || []).length, 1, "one header brand only");
   assert.ok(!/seesaw/i.test(html + css), "no copied branding anywhere");
   assert.ok(css.includes(".menuList a .menuChevron{width:13px;height:13px"), "small arrows");
   assert.ok(css.includes('html[data-theme="light"] .menuSearch{background:#fff'), "menu search stays white in light mode");

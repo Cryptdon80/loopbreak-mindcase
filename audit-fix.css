@@ -8,3 +8,33 @@ header{max-width:100vw}
 header .brandMark{background:#052e22!important;color:#a3e635!important;border-radius:10px!important;padding:7px!important;display:grid!important;place-content:center}
 header .brandMark svg{width:22px!important;height:22px!important}
 
+
+/* Loopbreak menu repair 2026-12-23: one header, one panel.
+   The virtuals layer moved the panel to the left while its closed
+   transform still slid it right, so it crossed and stuck over the
+   page. Panel stays on the burger side, right, half page wide,
+   closed fully offscreen, open under the single top bar. */
+#siteMenu{
+  left:auto!important;right:0!important;top:0!important;bottom:0!important;
+  width:clamp(212px,50vw,330px)!important;height:100dvh!important;
+  max-height:100dvh!important;border-radius:0!important;
+  padding-top:78px!important;overflow-y:auto!important;
+  overscroll-behavior:contain;z-index:80!important;
+  transform:translateX(105%);visibility:hidden;
+}
+body.menuOpen #siteMenu{transform:translateX(0);visibility:visible}
+#menuBackdrop{z-index:70!important}
+body.menuOpen .topbar{z-index:90!important}
+#siteMenu .menuHead{display:none!important}
+@media(max-width:430px){#siteMenu{width:min(78vw,300px)!important}}
+
+
+header.topbar{height:58px!important;min-height:58px!important}
+.seeSample{font-size:11px!important;padding:5px 9px!important;white-space:nowrap}
+.livePill{max-width:100%;font-size:11.5px!important;padding:7px 11px!important}
+.hero .lede{color:#334155!important}
+#breakBtn,.breakBtn,button[type="submit"]{background:#c2410c!important;color:#fff!important}
+.quickActions .qa small,.quickActions .qa span{color:#475569!important}
+#siteMenu a{color:#0f172a!important}
+#siteMenu .menuNote,#siteMenu p{color:#475569!important}
+.heroPills .pill{color:#065f46!important;border-color:#6ee7b7!important}
