@@ -1,7 +1,7 @@
 name: Extract Ramp3D build
 on:
   push:
-    paths: ['loopbreak-ramp3d.zip']
+    paths: ['loopbreak-ramp3d.zip', 'loopbreak-ramp3d-light.zip']
 permissions:
   contents: write
 jobs:
@@ -13,14 +13,15 @@ jobs:
       - name: Extract ramp3d zip to root
         run: |
           set -e
-          for z in loopbreak-ramp3d.zip; do
+          for z in loopbreak-ramp3d.zip loopbreak-ramp3d-light.zip; do
             [ -f "$z" ] || continue
             rm -rf /tmp/pkg && mkdir -p /tmp/pkg && unzip -o "$z" -d /tmp/pkg
             if [ -d /tmp/pkg/loopbreak-mindcase ]; then cp -a /tmp/pkg/loopbreak-mindcase/. .; elif [ -d /tmp/pkg/loopbreak ]; then cp -a /tmp/pkg/loopbreak/. .; else cp -a /tmp/pkg/. .; fi
             rm -f "$z"
           done
+          rm -rf .github && git checkout HEAD -- .github || true
           git config user.name github-actions[bot]
           git config user.email github-actions[bot]@users.noreply.github.com
           git add -A
-          git diff --cached --quiet || git commit -m "Extract Ramp 3D build (dark blue hero, lime CTA, solid 3D monitor/phone, menu closes, no email pill)"
+          git diff --cached --quiet || git commit -m "Extract Ramp light 3D build (light hero, solid 3D, lime CTA, menu closes)"
           git push
