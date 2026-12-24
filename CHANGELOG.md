@@ -81,3 +81,5 @@
 
 ## 2026-12-23 menu repair
 Single header and single right panel. Duplicate menu brand removed, panel no longer slides across the page or sticks, menu links jump instantly to their sections, X, Escape and backdrop all close and revert the icon.
+
+- Ramp mechanism 3D hero 2026-12-24, mechanism only, Mindcase not connected honest.
