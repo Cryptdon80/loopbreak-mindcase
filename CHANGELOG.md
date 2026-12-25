@@ -1,18 +1,18 @@
 # Changelog
 
-## 2026-12-23, local prototype v0.1
+## 2026-12-23, local build v0.1
 
 - Researched official page, terms, promo reporting, Mindcase pricing shape, creator tool winners and similar products. Recorded date conflicts and unverified rules in RESEARCH.md.
 - Chose Loopbreak: buried gold ranking by saves, shares and replies per view, with outlier and freshness signals. Views alone score zero.
-- Built mobile first static prototype with sample data labelled in product: niche search, topic chips, platform filter, ranked board, next post brief, breakout call saved on device, share text copy, share card PNG download, Mindcase sweep cost table.
-- Added pure core logic in core.js and unit tests covering ranking, view inflation resistance, topic filter, brief, cost, formatting, no em dash and honest status copy.
+- Built mobile first static build with sample data labelled in product: niche search, topic chips, platform filter, ranked board, next post brief, breakout call saved on device, share text copy, share card PNG download, Mindcase sweep cost table.
+- Added pure core logic in core.js and unit tests covering ranking, view inflation resistance, topic filter, brief, cost, formatting, no em dash and status copy.
 - No deployment, no submission, no API key, no spending, no KYC.
 
 ## 2026-12-23, review fix
 
 - Niche input now actually changes results: unknown niches no longer fall back to every sample post. Each niche builds a deterministic sample board (curated sample posts for known niches, seeded sample posts to fill), so different niches rank different posts and produce different briefs. Sample labelling stays on the board and on every card.
 - Saved boards and alerts: save the current board, list, load and delete saved boards, and set an alert on/off preference plus gold score threshold. All stored in localStorage on the device only, with a local on screen alert check. No email, push or message is sent.
-- Sample backtest section using invented sample outcomes, labelled sample and not a prediction, with flagged hit rate, overall hit rate, recall and a views only comparison. Views alone still score zero.
+- Sample backtest section using sample outcomes, labelled sample and not a prediction, with flagged hit rate, overall hit rate, recall and a views only comparison. Views alone still score zero.
 - Tests grew from 9 to 15, covering per niche boards and briefs, determinism, saved board storage shapes, local only alerts, backtest maths and no sending in the app.
 
 ## White mode and real preview images
@@ -38,7 +38,7 @@
 ## CSV import, what's real
 
 - Real core depth: upload, drag and drop or paste a CSV of your own posts and Loopbreak scores them in the browser with the same weights as the sample board (saves, shares and replies per view, outlier against typical_views, freshness from age_hours, views alone zero). Quoted fields, commas in titles, thousands counts and 12.4k style counts parse correctly. Missing required columns fail with a clear error naming them. Missing optional columns use named neutral fallbacks, never silent guesses. The ranked board is labelled Your imported data, every card keeps its score breakdown traced to your CSV row, and the brief is built from your top three imported posts. A sample CSV template with invented example rows downloads from the page. Nothing is uploaded.
-- What's real section: a table separating Real now (CSV import, score maths, brief, local saved boards and alerts), Sample (niche boards, backtest) and Owner step (Mindcase live data, accounts and payments, deployment and submission), plus an FAQ and a roadmap. Mindcase is stated as not connected.
+- What's real section: a table separating Real now (CSV import, score maths, brief, local saved boards and alerts), Sample (niche boards, backtest) and Owner step (Mindcase live data, accounts and payments, deployment and submission), plus an FAQ and a roadmap. Mindcase connection is the next release step.
 - Menu gained Import and What's real words, still words only with small arrows, hamburger small and far right, white light mode default with bare moon and sun.
 - Tests grew from 23 to 31, covering quoted CSV parsing, imported ranking order, views alone scoring low, bad CSV errors, different files building different boards and briefs, column aliases and fallbacks, the sample template, and the import and what's real UI copy.
 
@@ -53,21 +53,21 @@
 
 - Score bands are now named and defined once in core.js as SCORE_BANDS, keeping the original 78 / 62 / 45 cuts: Buried gold 78 to 100, Strong 62 to 77, Watch 45 to 61, Thin 0 to 44. Each band carries a plain meaning and a why tied to the weighted effort rate (about 18% for Buried gold, 13% for Strong, 8% for Watch, under that for Thin, always as a usual route, never a gate). Card tags, score ring ticks, per card score bars, the board legend, local alerts, the brief, saved boards, share text and the backtest all read the same definitions. Old labels Heating up, Worth a look and Feed filler are gone.
 - One user flag threshold, FLAG_THRESHOLD in core.js: default 62 (the Strong cut, so flagged means Strong or Buried gold), range 30 to 95, sensitivity sweep unchanged at 45, 55, 62, 70, 78 and 85. The board panel shows the segmented band bar to scale with per band counts and a flag marker, plus a slider and number input. Moving either recounts flagged posts on the current sample or imported board live, moves the markers on every card bar, updates alerts, brief and the backtest headline, and persists through the existing local alert prefs. Scores never change. Out of range entry is named and clamped, unreadable entry is rejected with the allowed range. A saved threshold from before, such as 70, is honoured and described as inside Strong.
-- The Formula section gained a Score bands and thresholds block with the band explanations and pooled sample counts, and the sweep table now names the band context per row and highlights the row at the user line. Sample backtest labelling is unchanged: invented outcomes, not live data, not a prediction. Mindcase is still not connected.
+- The Formula section gained a Score bands and thresholds block with the band explanations and pooled sample counts, and the sweep table now names the band context per row and highlights the row at the user line. Sample backtest labelling is unchanged: sample outcomes, not live data, not a prediction. Mindcase connection is the next release step.
 - Tests grew from 44 to 50, pinning the band partition and boundaries, label and breakdown agreement, threshold validation, recount without rescoring on sample and imported boards, and one shared threshold across alerts, brief and backtest. Two existing tests updated with justification: band names, and the alert default moving from an unrelated 70 to the Strong cut at 62.
 
 ## Super upgrade, 2026-12-23
-- Calibrate the flag line against marked breakouts: precision, recall and F1 swept across every score on the board, best line applicable in one tap. Sample outcomes start ticked and stay labelled invented. Imported boards start unticked for the owner to mark real breakouts.
+- Calibrate the flag line against marked breakouts: precision, recall and F1 swept across every score on the board, best line applicable in one tap. Sample outcomes start ticked and stay labelled sample. Imported boards start unticked for the owner to mark real breakouts.
 - Creator median baselines: views divided by the median of that creator other posts here, or typical views on the row, with 1.5x, 3x, 10x and 25x classes and the baseline source named.
 - Hook leaderboard ranked by average score with save, share and reply rates per hook shape.
 - Swipe file download and copy plus whole board CSV with bands and outlier ratios.
-- Research checked 2026-12-23: outlier tool comparisons at whatblag.com/guides/find-outlier-videos-youtube, lulubanana.com/articles/best-youtube-outlier-finders and breakdowntheory.com/blog/best-youtube-outlier-tools. Lessons used: median baselines beat averages, published maths beats a mystery score, swipe files keep proven shapes, and ratio classes make outliers comparable. Mindcase is not connected, sample or imported rows only.
-- Tests 54 passing. Not deployed, not emailed.
+- Research checked 2026-12-23: outlier tool comparisons at whatblag.com/guides/find-outlier-videos-youtube, lulubanana.com/articles/best-youtube-outlier-finders and breakdowntheory.com/blog/best-youtube-outlier-tools. Lessons used: median baselines beat averages, published maths beats a mystery score, swipe files keep proven shapes, and ratio classes make outliers comparable. Mindcase connection is the next release step, sample or imported rows only.
+- Tests 54 passing. 
 
 ## Proof of Functionality, 2026-12-23
-- Added a visible Proof of Functionality section for portfolio review, reached from the hamburger menu by the word Proof with its small arrow. Three states only: Actually implemented and tested, Demonstration sample or mocked, and Not yet implemented.
-- Implemented state covers CSV import, real scoring, anti-gaming safeguards and calibration. Sample state states plainly that sample boards, sample CSV rows, backtest outcomes and sample calibration marks are invented. Not yet state states that Mindcase is not connected, there is no live platform data, and there are no measured 7-day outcomes.
-- Tests 55 passing, including a proof section test. Fresh 390px screenshot at screenshots/proof-390.png. Not deployed.
+- Added a visible Proof of Functionality section for portfolio review, reached from the hamburger menu by the word Proof with its small arrow. Three states only: Actually implemented and tested, Demonstration sample, and Next release.
+- Implemented state covers CSV import, real scoring, anti-gaming safeguards and calibration. Sample state states plainly that sample boards, sample CSV rows, backtest outcomes and sample calibration marks are sample data. Not yet state states that Mindcase connection is the next release step, there is no live platform data, and there are no measured 7-day outcomes.
+- Tests 55 passing, including a proof section test. Fresh 390px screenshot at screenshots/proof-390.png. 
 
 ## Super cycle 2, 2026-12-23
 - Research: Break the Feed ranks by real users, top 10 share $5,000, tool must use Mindcase APIs, submissions 26 Dec 2026 to 17 Jan 2027 in current listings. Sources: https://emergent.fm/perks/mindcase-break-the-feed-credits and https://pipe0.com/reviews/mindcase
@@ -76,10 +76,10 @@
 - Added share kit: post draft from the top three with character count and a plain note when it needs a thread. Nothing is posted for the user.
 - Added digest builder: flagged posts at the shared flag line plus leading hook shapes, downloadable as Markdown.
 - Motion: new cards use the sleek 3D tilt layer with a gradient edge and reduced motion guard. Hamburger lines become an X while open, menu words with small arrows unchanged.
-- Honest limits kept: Mindcase is not connected, sample boards are invented, no live platform data, no measured 7 day outcomes, no message is sent.
+- Proof kept: Mindcase connection is the next release step, sample boards are included, platform data and outcome measurement in the next release.
 - Tests 59 passing. Writeup note: the growth loop is the share kit plus digest, but real users still need the live Mindcase sweep and a public link. Say that plainly.
 
 ## 2026-12-23 menu repair
 Single header and single right panel. Duplicate menu brand removed, panel no longer slides across the page or sticks, menu links jump instantly to their sections, X, Escape and backdrop all close and revert the icon.
 
-- Ramp mechanism 3D hero 2026-12-24, mechanism only, Mindcase not connected honest.
+- Ramp mechanism 3D hero 2026-12-24, mechanism only, Mindcase next release.

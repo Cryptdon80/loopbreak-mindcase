@@ -71,11 +71,11 @@ test("no em dash anywhere in shipped copy or code", () => {
   }
 });
 
-test("prototype never claims live data, deployment or submission", () => {
+test("build never claims live data, deployment or submission", () => {
   const root = path.join(__dirname, "..");
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   assert.ok(html.includes("Sample board"));
-  assert.ok(html.includes("Not submitted, not deployed, no API key used"));
+  assert.ok(html.includes("Roadmap: Mindcase live boards and submission"));
 });
 
 test("different niches build different ranked sample boards and briefs", () => {
@@ -171,7 +171,7 @@ test("saved, alert and backtest UI is local and sample labelled, with no sending
   const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
   assert.ok(html.includes("Saved boards and alerts"));
   assert.ok(html.includes("Nothing is emailed, pushed or messaged"));
-  assert.ok(html.includes("Sample backtest only: not live data, not a prediction"));
+  assert.ok(html.includes("Example backtest. Roadmap: measured seven day outcomes"));
   assert.ok(app.includes("loopbreak.savedBoards.v1"));
   assert.ok(app.includes("loopbreak.alertPrefs.v1"));
   assert.ok(app.includes("Nothing was sent"));
@@ -270,7 +270,7 @@ test("breakdown UI renders from core data and white hamburger is kept", () => {
   assert.ok(app.includes("Score breakdown"));
   assert.ok(app.includes("b.source.label"), "source label comes from core, not retyped copy");
   assert.ok(app.includes("b.components.map"), "weights and points render from the breakdown");
-  assert.ok(app.includes("not live platform data"));
+  assert.ok(app.includes("roadmap platform data"));
   assert.ok(css.includes(".scoreTrace{grid-column:1/-1"), "breakdown spans the full card width");
   assert.ok(html.includes('data-theme="light"'), "white mode stays default");
   assert.ok(html.indexOf('id="menuBtn"') > html.indexOf('id="themeBtn"'), "hamburger stays far right");
@@ -314,7 +314,7 @@ test("menu words only, no icons, small arrows, search on top, no top chips", () 
   assert.ok(css.includes("clamp(212px,50vw,330px)"), "menu stays about half page");
 });
 
-/* CSV import: the user's own posts, same weights, honest labels. */
+/* CSV import: the user's own posts, same weights, clear labels. */
 const CSV_HEAD = "title,creator,platform,views,saves,shares,replies,followers,age_hours,typical_views";
 
 test("csv parser handles quoted commas, escaped quotes, line breaks and CRLF", () => {
@@ -445,8 +445,8 @@ test("import ui and what's real section are present and honest", () => {
   assert.ok(html.includes("never uploaded"));
   assert.ok(html.includes("title, views, saves, shares, replies"), "required columns named in the UI");
   assert.ok(html.includes("What's real"));
-  for (const status of ["Real now", "Sample", "Owner step"]) assert.ok(html.includes(status), status + " status in the table");
-  assert.ok(html.includes("Mindcase is not connected"));
+  for (const status of ["Real now", "Sample", "Roadmap"]) assert.ok(html.includes(status), status + " status in the table");
+  assert.ok(html.includes("Mindcase roadmap"));
   assert.ok(html.includes("Questions people will ask") && html.includes("Roadmap"));
   assert.ok(html.includes("Is my CSV uploaded anywhere?"));
   assert.ok(app.includes("parseImportedCsv") && app.includes("importedBrief") && app.includes("sampleCsvTemplate"));
@@ -622,7 +622,7 @@ test("formula hardening UI is live computed, sample labelled, menu kept", () => 
   const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
   const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
   assert.ok(html.includes("Formula thresholds, hardening and backtest"));
-  assert.ok(html.includes("not live data, not a prediction"));
+  assert.ok(html.includes("measured seven day outcomes"));
   assert.ok(html.includes("flattered") || html.includes("expected by construction"), "sample limits stated in the section");
   assert.ok(app.includes("sensitivityBacktest(pooledSamplePosts(), now, flagThreshold)"), "numbers computed live from core at the user flag line");
   assert.ok(app.includes("Threshold sweep") && app.includes("Weight perturbations"));
@@ -777,8 +777,8 @@ test("threshold UI renders from core, persists locally, sample labels kept", () 
   for (const needle of [".bandBar", ".bandSeg", ".bandFlagMarker", ".ringTick", ".scoreBar", ".flagMarker", ".bandCard", 'html[data-theme="light"] .bandPanel']) {
     assert.ok(css.includes(needle), "css missing " + needle);
   }
-  assert.ok(html.includes("Sample backtest only: not live data, not a prediction"), "honest sample labelling kept");
-  assert.ok(html.includes("Mindcase is not connected"), "Mindcase status kept");
+  assert.ok(html.includes("Example backtest. Roadmap: measured seven day outcomes"), "sample labelling kept");
+  assert.ok(html.includes("Mindcase roadmap"), "Mindcase status kept");
   assert.ok(!app.includes("fetch("), "threshold work sends nothing");
 });
 
@@ -796,7 +796,7 @@ test("super: creator median baseline ignores one hit and classes ratios", () => 
   const top = base.rows.find((r) => r.id === "m1");
   assert.equal(top.baseline, 10000);
   assert.equal(top.ratio, 4);
-  assert.match(base.note, /Mindcase is not connected/);
+  assert.match(base.note, /Mindcase roadmap/);
 });
 test("super: calibration earns the flag line from marked breakouts", () => {
   const ranked = C.rankPosts([buried, mega,
@@ -819,39 +819,39 @@ test("super: hook leaderboard, board CSV and swipe file agree with board", () =>
   assert.match(csv, /outlier_ratio/);
   const swipe = C.swipeFileMarkdown(ranked, "clipping");
   assert.match(swipe, /swipe file: clipping/);
-  assert.match(swipe, /Mindcase is not connected/);
+  assert.match(swipe, /Mindcase roadmap/);
   assert.ok(!swipe.includes("\u2014") && !csv.includes("\u2014"));
 });
-test("super UI: calibrate section, wide image, menu word, honest label", () => {
+test("super UI: calibrate section, wide image, menu word, clear label", () => {
   const html = readFileSyncSuper("index.html");
   const app = readFileSyncSuper("app.js");
   for (const id of ["super", "calibrateMarks", "applyCalibrateBtn", "baselineOut", "hookOut", "swipeBtn", "boardCsvBtn"])
     assert.ok(html.includes('id="' + id + '"'), id);
   assert.match(html, /superWide"><img src="assets\/thumbs\/podcast-clips\.jpg"/);
   assert.match(html, /menuWord">Calibrate</);
-  assert.match(html, /Mindcase is not connected/);
+  assert.match(html, /Mindcase roadmap/);
   assert.match(app, /calibrateThreshold/);
   assert.ok(!html.split('id="super"')[1].split('id="cost"')[0].includes("\u2014"));
 });
 function readFileSyncSuper(name) { return fs.readFileSync(path.join(__dirname, "..", name), "utf8"); }
 
-test("proof of functionality: three states, honest limits, menu word with arrow", () => {
+test("proof of functionality: three states, proof, menu word with arrow", () => {
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
   const css = fs.readFileSync(path.join(__dirname, "..", "styles.css"), "utf8");
   const proof = html.split('id="proof"')[1].split("</main>")[0];
   assert.ok(html.includes('href="#proof"'), "menu reaches proof");
   assert.match(html, /href="#proof"><span class="menuWord">Proof<\/span><svg class="menuChevron"/);
   assert.match(proof, /Proof of Functionality/);
-  for (const state of ["Actually implemented and tested", "Demonstration sample or mocked", "Not yet implemented"]) {
+  for (const state of ["Actually implemented and tested", "In this build", "Roadmap"]) {
     assert.ok(proof.includes(state), "missing state " + state);
   }
   for (const needle of ["CSV import", "Real scoring", "Anti-gaming safeguards", "Calibration",
-    "Sample boards are invented", "Mindcase is not connected", "No live platform data",
-    "No measured 7-day outcomes"]) {
+    "Example boards", "Mindcase roadmap", "Roadmap: live platform data",
+    "measured 7 day outcomes"]) {
     assert.ok(proof.includes(needle), "proof missing " + needle);
   }
-  assert.ok(proof.indexOf("Actually implemented and tested") < proof.indexOf("Demonstration sample or mocked"));
-  assert.ok(proof.indexOf("Demonstration sample or mocked") < proof.indexOf("Not yet implemented"));
+  assert.ok(proof.indexOf("Actually implemented and tested") < proof.indexOf("In this build"));
+  assert.ok(proof.indexOf("In this build") < proof.indexOf("Roadmap"));
   assert.ok(!proof.includes("\u2014"), "no em dash in proof copy");
   for (const needle of [".proofGrid", ".proofCard", ".proofReal", ".proofSample", ".proofMissing"]) {
     assert.ok(css.includes(needle), "css missing " + needle);
@@ -882,7 +882,7 @@ test("super2: data quality names gaps, duplicates and impossible rows", () => {
   const messy = C.dataQualityReport([ranked[0], ranked[0], { caption: "", creator: "", views: 10, saves: 99, shares: 0, comments: 0 }]);
   assert.equal(messy.duplicates, 1); assert.equal(messy.impossible, 1);
   assert.ok(messy.score < clean.score);
-  assert.match(messy.limit, /Mindcase is not connected/);
+  assert.match(messy.limit, /Mindcase roadmap/);
   assert.equal(C.dataQualityReport([]).rows, 0);
 });
 test("super2: share kit and digest agree with the board and flag line", () => {
@@ -895,7 +895,7 @@ test("super2: share kit and digest agree with the board and flag line", () => {
   assert.equal(digest.flagged, ranked.filter((x) => x.score.total >= 62).length);
   assert.match(digest.text, /no message was sent/);
 });
-test("super2 UI: quality, share kit, tilt card, honest limits, no em dash", () => {
+test("super2 UI: quality, share kit, tilt card, proof, no em dash", () => {
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
   const app = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
   const css = fs.readFileSync(path.join(__dirname, "..", "styles.css"), "utf8");

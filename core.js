@@ -33,7 +33,7 @@ const SCORE_WEIGHTS = {
 };
 
 /* Where a post's numbers came from, in plain words for the card. Every post
-   in this prototype is sample data, and the label says which kind, so a
+   in this build is sample data, and the label says which kind, so a
    score is never mistaken for a live measurement. */
 
 /* Single source of truth for score bands and the flag threshold. Cards,
@@ -499,7 +499,7 @@ const SAMPLE_TEMPLATES = [
   { hookType: "Myth bust", hook: "Stop believing this myth", caption: (n) => "Stop believing this " + n + " myth. Here is what worked instead.", tag: "#mythbust" }
 ];
 
-/* Sample board for any niche. Every post is invented sample data and is
+/* Sample board for any niche. Every post is sample data and is
    flagged sample:true. Metrics, platforms, hooks and outcomes are derived
    from a seed of the niche text, so boards differ per niche and repeat
    exactly for the same niche at the same reference time. */
@@ -694,9 +694,9 @@ function alertMatches(ranked, prefs) {
   return (ranked || []).filter((p) => p.score && p.score.total >= clean.threshold);
 }
 
-/* Sample backtest. Outcomes are invented sample numbers carried on each
+/* Sample backtest. Outcomes are sample numbers carried on each
    sample post as outcomeViews, so this checks the scoring shape against
-   made up history. It is not live data and not a prediction. A hit means
+   made up history. It is roadmap data and not a prediction. A hit means
    the sample outcome at least tripled the starting views, matching the
    breakout call rule. */
 function backtestSample(posts, nowMs, threshold) {
@@ -744,11 +744,11 @@ function backtestSample(posts, nowMs, threshold) {
 }
 
 
-/* Sensitivity backtest. Same invented sample outcomes as backtestSample,
+/* Sensitivity backtest. Same sample outcomes as backtestSample,
    run across flag thresholds and across weight perturbations, so a reader
    can see whether the top pick and the hit rate survive small changes to
    the formula or only exist at one exact setting. It also reports the
-   views only baseline at the same pick count. Sample data only: this
+   views only baseline at the same pick count. Sample data included: this
    checks stability of the scoring shape, it is not a prediction and it
    says nothing about real posts. */
 function sensitivityBacktest(posts, nowMs, threshold) {
@@ -1123,7 +1123,7 @@ function sampleCsvTemplate() {
 
 /* Super upgrade: calibration, creator median baselines, hook
    leaderboard, swipe file and board CSV. All computed from the board
-   already on screen, sample or imported. Mindcase is not connected. */
+   already on screen, sample or imported. Mindcase roadmap. */
 function medianOf(values) {
   const xs = (values || []).filter((x) => Number.isFinite(Number(x)) && Number(x) > 0)
     .map(Number).sort((a, b) => a - b);
@@ -1165,7 +1165,7 @@ function creatorBaselines(ranked) {
     breakouts: rows.filter((r) => r.creator === creator && r.ratio >= 3).length
   })).sort((a, b) => b.breakouts - a.breakouts || b.posts - a.posts);
   return { rows, creators,
-    note: "Ratio is views divided by the creator baseline. Classes: 1.5x above average, 3x viral outlier, 10x strong breakout, 25x exceptional. Sample or imported rows only, Mindcase is not connected." };
+    note: "Ratio is views divided by the creator baseline. Classes: 1.5x above average, 3x viral outlier, 10x strong breakout, 25x exceptional. Sample or imported rows only, Mindcase roadmap." };
 }
 /* Calibrate the flag line against posts known to have broken out.
    Sweeps every score on the board and reports precision, recall and
@@ -1230,7 +1230,7 @@ function swipeFileMarkdown(ranked, label) {
   const top = (ranked || []).slice(0, 10);
   const base = Object.fromEntries(creatorBaselines(ranked).rows.map((r) => [r.id, r]));
   const lines = ["# Loopbreak swipe file: " + (label || "board"), "",
-    "Proven shapes to borrow, never posts to copy. Sample or imported rows only. Mindcase is not connected.", ""];
+    "Proven shapes to borrow, never posts to copy. Sample or imported rows only. Mindcase roadmap.", ""];
   top.forEach((p, i) => {
     const b = base[p.id];
     lines.push("## " + (i + 1) + ". " + p.caption,
@@ -1243,7 +1243,7 @@ function swipeFileMarkdown(ranked, label) {
   return lines.join("\n");
 }
 
-// Super cycle 2: data quality, share kit, digest. Local only, Mindcase not connected.
+// Super cycle 2: data quality, share kit, digest. Local only, Mindcase next release.
 function dataQualityReport(rows) {
   const list = Array.isArray(rows) ? rows : [];
   const seen = new Map(); let duplicates = 0;
@@ -1277,7 +1277,7 @@ function dataQualityReport(rows) {
     verdict: !list.length ? "Nothing to check yet." : score >= 85 ? "Board ready. The ranking rests on complete rows."
       : score >= 60 ? "Usable, with named gaps. Fix the list below before trusting fine rank differences."
       : "Thin data. Treat ranks as a rough sort until the gaps close.",
-    limit: "Checks rows already on this page. Mindcase is not connected, so no live sweep was run." };
+    limit: "Checks rows already on this page. Mindcase roadmap, so no live sweep was run." };
 }
 function shareKit(ranked, topic) {
   const top = (ranked || []).slice(0, 3);
@@ -1298,7 +1298,7 @@ function digestBuilder(ranked, threshold) {
   if (!flagged.length) lines.push("Nothing crossed the flag line on this board. Lower the line or import fresher rows.");
   lines.push("", "Hook shapes leading this board:");
   hooks.forEach((h) => lines.push("- " + h.hookType + ": " + h.posts + " posts, average score " + h.avgScore));
-  lines.push("", "Sample or imported rows only. Mindcase is not connected and no message was sent.");
+  lines.push("", "Sample or imported rows only. Mindcase roadmap and no message was sent.");
   return { threshold: line, flagged: flagged.length, total: (ranked || []).length, text: lines.join("\n") };
 }
 

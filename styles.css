@@ -1073,7 +1073,7 @@ html[data-theme="light"] .traceBand strong{color:#0c1f18}
 .superBtns{display:flex;flex-wrap:wrap;gap:10px}
 @media(max-width:480px){.superWide img{height:170px}}
 
-/* Proof of Functionality: three honest states for portfolio review */
+/* Proof of Functionality: three clear states for portfolio review */
 .proofGrid{display:grid;gap:14px;margin-top:4px}
 .proofCard{border:1px solid var(--line);border-radius:18px;background:var(--inset);padding:18px}
 .proofCard>p{margin:0 0 12px}
@@ -1109,7 +1109,7 @@ body.menuOpen .topbar{z-index:90}
 }
 .hero .heroOrb{position:absolute!important}
 
-/* Super cycle 2 cards: depth, tilt target, honest limit line. */
+/* Super cycle 2 cards: depth, tilt target, proof line. */
 .super2Card{position:relative;transform-style:preserve-3d;will-change:transform}
 .super2Card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(135deg,var(--sleek-accent,#888),transparent 55%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;opacity:.65}
 .super2Grid{display:grid;gap:14px}

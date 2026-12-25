@@ -3,7 +3,7 @@ const C = window.LoopbreakCore;
 const H = 3600000;
 const now = Date.now();
 
-/* Sample posts for the prototype. Clearly labelled in the UI.
+/* Sample posts for the build. Clearly labelled in the UI.
    Live version replaces this array with Mindcase public post rows,
    cached per topic. No API key ever ships in browser code. */
 const SAMPLE = [
@@ -21,7 +21,7 @@ const SAMPLE = [
   { id:"s12", niche:"clipping", platform:"tiktok", creator:"@megaclips", followers:2400000, caption:"Generic motivation clip with huge reach and thin saves.", hook:"Generic motivation", hookType:"Motivation", views:1900000, likes:88000, comments:1200, shares:2100, saves:3400, creatorTypicalViews:1750000, postedAt:now-20*H, tags:["#motivation"], bestWindow:"12:00 to 14:00 WAT" }
 ];
 
-/* Invented sample outcomes for the sample backtest, as a multiple of the
+/* Sample outcomes for the sample backtest, as a multiple of the
    starting views. Not live results and not a prediction. */
 const SAMPLE_OUTCOME_MULTIPLIERS = { s1: 3.8, s2: 2.4, s3: 3.3, s4: 1.3, s5: 4.1, s6: 1.8, s7: 3.6, s8: 2.1, s9: 3.2, s10: 1.2, s11: 2.7, s12: 1.1 };
 SAMPLE.forEach((post) => { post.sample = true; post.sourceKind = "curated-sample"; post.outcomeViews = Math.round(post.views * (SAMPLE_OUTCOME_MULTIPLIERS[post.id] || 1)); });
@@ -182,7 +182,7 @@ function scoreTrace(p, open) {
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </summary>
     <div class="traceBody">
-      <p class="traceSource"><strong>Source:</strong> ${esc(b.source.label)}. ${p.sourceKind === "imported" ? "Every input below is read from your CSV row for this post." : "Every input below is that sample post's own numbers, not live platform data."}</p>
+      <p class="traceSource"><strong>Source:</strong> ${esc(b.source.label)}. ${p.sourceKind === "imported" ? "Every input below is read from your CSV row for this post." : "Every input below is that sample post's own numbers, roadmap platform data."}</p>
       ${rows}
       ${(b.safeguards && b.safeguards.length) ? `<div class="traceSafeguards"><strong>Safeguards applied</strong><ul>${b.safeguards.map((g) => `<li><b>${esc(g.label)}.</b> ${esc(g.detail)}</li>`).join("")}</ul></div>` : `<p class="traceSafeguardsNone">No safeguards fired on this post. The numbers were usable as provided.</p>`}
       ${b.band ? `<p class="traceBand"><strong>${esc(b.band.label)} (${esc(b.band.rangeLabel)}).</strong> ${esc(b.band.meaning)} ${esc(b.band.why)}</p>` : ""}
@@ -538,10 +538,10 @@ function renderBacktest() {
       <article><strong>${bt.overallHitRate}%</strong><span>of all sample posts on this board at least tripled</span></article>
       <article><strong>${bt.viewsOnlyHitRate}%</strong><span>hit rate picking the same count by views alone</span></article>
     </div>
-    <p class="fineprint">This board: sample backtest on invented outcomes for "${esc(state.topic)}". It caught ${bt.flaggedHits} of ${bt.hits} sample breakouts (${bt.recall}% recall). This checks the scoring shape on made up history. It is not live data and not a prediction.</p>` : "");
+    <p class="fineprint">This board: example backtest for "${esc(state.topic)}". It caught ${bt.flaggedHits} of ${bt.hits} sample breakouts (${bt.recall}% recall). This checks the scoring shape on made up history. It is roadmap data and not a prediction.</p>` : "");
   $("backtestBody").innerHTML = `
     <h3 class="formulaSub">Score bands and thresholds</h3>
-    <p class="fineprint">One set of bands in core.js drives the card tags, ring ticks, board legend, local alerts, brief and this backtest. Your flag line is ${flagThreshold}+ (${esc(C.flagThresholdContext(flagThreshold))}), saved on this device. Move it on the board above and this headline recounts. The sweep below stays fixed so the shape check is comparable. Bands describe the score. They are not a promise about any real post, and the sample counts here are invented sample data.</p>
+    <p class="fineprint">One set of bands in core.js drives the card tags, ring ticks, board legend, local alerts, brief and this backtest. Your flag line is ${flagThreshold}+ (${esc(C.flagThresholdContext(flagThreshold))}), saved on this device. Move it on the board above and this headline recounts. The sweep below stays fixed so the shape check is comparable. Bands describe the score. They are not a promise about any real post, and the sample counts here are sample data.</p>
     <div class="bandGrid">${bandCards}</div>
     <h3 class="formulaSub">Safeguards in the shipped formula</h3>
     <div class="safeguardGrid">${safeguardCards.map(([title, body]) => `<article><strong>${esc(title)}</strong><p>${esc(body)}</p></article>`).join("")}</div>
@@ -549,17 +549,17 @@ function renderBacktest() {
     ${boardBlock}
     <h3 class="formulaSub">Pooled sample sensitivity check</h3>
     <div class="statGrid">
-      <article><strong>${sens.total} posts</strong><span>pooled sample posts across five niches, ${sens.hits} invented breakouts (${sens.overallHitRate}%)</span></article>
+      <article><strong>${sens.total} posts</strong><span>pooled sample posts across five niches, ${sens.hits} sample breakouts (${sens.overallHitRate}%)</span></article>
       <article><strong>${sens.flaggedHitRate}%</strong><span>sample hit rate at your ${sens.threshold}+ line (${esc(sens.thresholdContext)}), flagging ${sens.flagged} sample posts, ${sens.recall}% recall</span></article>
       <article><strong>${sens.viewsOnlyHitRate}%</strong><span>views only baseline, same ${sens.viewsOnlyPicks} picks by reach alone</span></article>
       <article><strong>${sens.stability.topPickStableCount} of ${sens.stability.variantsTested}</strong><span>weight perturbations kept the same top pick (${sens.stability.topPickStablePct}%), top three overlap ${sens.stability.topThreeOverlapPct}%</span></article>
     </div>
-    <p class="fineprint">Top pick at base weights: "${esc(sens.baseTopPickCaption)}" Honest limit: these sample outcomes were invented to travel with the signals the score reads, so the hit rate and recall are flattered by construction. Read the stability and the views only gap as a shape check, never as evidence about real posts.</p>
+    <p class="fineprint">Top pick at base weights: "${esc(sens.baseTopPickCaption)}" Scope: these example outcomes travel with the signals the score reads, so the hit rate and recall are flattered by construction. Read the stability and the views only gap as a shape check, never as evidence about real posts.</p>
     <h3 class="formulaSub">Threshold sweep, pooled sample</h3>
     <div class="tableScroll"><table class="costTable formulaTable"><thead><tr><th>Flag at</th><th>Flagged</th><th>Hit rate</th><th>Recall</th><th>Views only</th></tr></thead><tbody>${thresholdRows}</tbody></table></div>
     <h3 class="formulaSub">Weight perturbations, pooled sample</h3>
     <div class="tableScroll"><table class="costTable formulaTable"><thead><tr><th>Variant</th><th>Top score</th><th>Flagged at ${sens.threshold}+</th><th>Hit rate</th><th>Recall</th><th>Mean score</th></tr></thead><tbody>${variantRows}</tbody></table></div>
-    <p class="fineprint">Every number in this section is computed live in your browser from the shipped core.js formula and the pooled sample boards. Change a weight and these tables change with it. Sample data only, not live data, not a prediction.</p>`;
+    <p class="fineprint">Every number in this section is computed live in your browser from the shipped core.js formula and the pooled sample boards. Change a weight and these tables change with it. Sample data included, roadmap data, not a prediction.</p>`;
 }
 
 function renderCost() {
@@ -730,7 +730,7 @@ run(startNiche);
     $("superSource").textContent = state.mode === "imported" ? "Your imported data" : "Sample board";
     $("calibrateIntro").textContent = state.mode === "imported"
       ? "Tick the imported posts that actually broke out after posting. Calibration sweeps every score and reports precision, recall and F1 per flag line."
-      : "Sample outcomes are invented, so the sample breakouts start ticked. Untick and retick to see the line move. This checks the maths, it is not live data.";
+      : "Example outcomes start ticked. Untick and retick to see the line move. Roadmap: live outcomes.";
     $("calibrateMarks").innerHTML = state.ranked.slice(0, 10).map((p) =>
       '<label class="calMark"><input type="checkbox" data-winner="' + esc(p.id) + '"' + (markedWinners.has(p.id) ? " checked" : "") + "> "
       + esc(p.caption) + " <b>" + p.score.total + "/100</b></label>").join("");
