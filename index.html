@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="super1224.css?v=super1224">
 <link rel="stylesheet" href="ramp3d.css?v=themefix20261225">
 <link rel="stylesheet" href="nav15.css?v=dockfix20261225">
-<link rel="stylesheet" href="pages.css?v=pages20261225"></head>
+<link rel="stylesheet" href="pages.css?v=pages20261225"><link rel="stylesheet" href="reviewfix-late.css?v=late20261225"></head>
 <body data-nav="dock">
 <header class="topbar">
   <a class="brand" href="#top" aria-label="Loopbreak home">
@@ -89,6 +89,7 @@
 <div class="rampChip chipA">Saves x3</div><div class="rampChip chipB">Shares x2.5</div><div class="rampChip chipC">Views x0</div>
 </div>
 <div class="rampTrust"><span>Example board</span><span>CSV stays in browser</span><span>Mindcase roadmap</span></div>
+      <p class="weights-note"><strong>How the weights work:</strong> saves x3, shares x2.5, replies x2, likes x0.4, views x0. Effort signals show people kept the post, so they outrank raw reach. Board numbers here are a labelled sample. Your CSV or typed numbers run the same published weights. <span>Proof and roadmap:</span> live platform signals connect through Mindcase next.</p>
 <div class="chips" id="chips" aria-label="Popular niches"></div>
       <p class="fineprint heroFine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 3 8.4 7 10 4-1.6 7-5.4 7-10V6l-7-3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>No login. No card. Example boards included. Or import your own CSV below and score your real posts in this browser. Nothing is uploaded. Roadmap: live platform data.</span></p>
     </div>
@@ -202,7 +203,7 @@
     <div class="columnSpec">
       <p><strong>Required columns:</strong> <code>title, views, saves, shares, replies</code></p>
       <p><strong>Optional, they sharpen the score:</strong> <code>creator, platform, likes, followers, age_hours, typical_views, hook, tags, image_url</code></p>
-      <p class="fineprint">Quoted titles with commas are fine. Counts like 12,400 and 12.4k are read as numbers. Missing optional columns are named in the result, never guessed silently. The sample CSV rows are labelled as examples in their titles.</p>
+      <p class="fineprint">Quoted titles with commas are fine. Counts like 12,400 and 12.4k are read as numbers. Missing optional columns are named in the result, never guessed silently. The sample CSV has example example rows, labelled as examples in their titles.</p>
     </div>
     <div id="importResult" aria-live="polite"></div>
   </section>
@@ -308,7 +309,7 @@
     <div>
       <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>Calibrate and keep</p>
       <h2 id="superTitle">Calibrate the flag line. Keep the winners.</h2>
-      <p>Outlier tools hide their maths. Here the baseline is a creator median you can check, the flag line can be calibrated against posts that actually broke out, hook shapes are ranked on this board, and the top ten export as a swipe file or CSV. Live platform sweeps are the next release step. Today this runs on the sample board or your imported CSV only, in this browser.</p>
+      <p>Outlier tools hide their maths. Here the baseline is a creator median you can check, the flag line can be calibrated against posts that actually broke out, hook shapes are ranked on this board, and the top ten export as a swipe file or CSV. Mindcase connection is the next release step, so this runs on the sample board or your imported CSV only, in this browser.</p>
     </div>
     <span class="pill pillSoft" id="superSource">Sample board</span>
   </div>
@@ -362,7 +363,7 @@
 <section class="cost panel" id="cost" aria-labelledby="costTitle">
     <p class="sectionEyebrow"><span class="liveDot" aria-hidden="true"></span>07 / Real users</p>
     <h2 id="costTitle">Built to survive real users</h2>
-    <p>Roadmap live route: one capped sweep of public posts per topic through Mindcase, cached for six hours, so a thousand people reading one board cost the same as one person building it. The live route holds its key on a server, never in browser code.</p>
+    <p>Roadmap live route: one capped sweep of public posts per topic through Mindcase, cached for six hours, so a thousand people reading one board cost the same as one person building it. Connecting it is an owner step, with the key held on a server, never in browser code.</p>
     <div id="costBody"></div>
   </section>
 
@@ -386,7 +387,7 @@
         <tr><td><strong>Formula hardening and backtest</strong></td><td><span class="statusPill statusSample">Sample</span></td><td>The safeguards run for real on every score. The backtest numbers use example outcomes seven days later across pooled sample boards, with threshold and weight sensitivity. It checks stability of the scoring shape on made up history. It is on the roadmap data and not a prediction.</td></tr>
         <tr><td><strong>Live platform boards via Mindcase</strong></td><td><span class="statusPill statusOwner">Roadmap</span></td><td>Live boards need the owner to connect Mindcase on a server, cap rows per sweep, and cache boards per topic, as costed above.</td></tr>
         <tr><td><strong>Accounts, payments, email alerts</strong></td><td><span class="statusPill statusOwner">Roadmap</span></td><td>Roadmap: accounts, payments and email alerts. No login or card in this build, and no way for this page to message you. Anything like that needs the owner to add it with consent first.</td></tr>
-        <tr><td><strong>Public build</strong></td><td><span class="statusPill">Live now</span></td><td>The public build runs the sample boards and your imported CSV in this browser, with the board, brief, saved boards and breakout call ready to test in one tap.</td></tr>
+        <tr><td><strong>Deployment and submission</strong></td><td><span class="statusPill statusOwner">Roadmap</span></td><td>Roadmap: deployment and submission. This static build runs until the owner puts it on a public link and enters it.</td></tr>
       </tbody>
     </table>
 
@@ -406,7 +407,7 @@
     <h3 class="realSub">Roadmap</h3>
     <ol class="roadmap">
       <li><strong>Now, in this build.</strong> Sample niche boards, CSV import scored locally, score breakdown on every card, brief from the top three, saved boards and local alerts on this device.</li>
-      <li><strong>Next release.</strong> Connect Mindcase server side, capped rows per topic, boards cached for six hours, live rows labelled with platform, creator and age. Sample labels stay until live rows replace them.</li>
+      <li><strong>Next, owner step.</strong> Connect Mindcase server side, capped rows per topic, boards cached for six hours, live rows labelled with platform, creator and age. Sample labels stay until live rows replace them.</li>
       <li><strong>Then.</strong> Save imported boards on the device, track breakout calls against real numbers a week later, and let people re-import a fresh CSV to see scores move.</li>
       <li><strong>Later, only with consent.</strong> Accounts and email alerts for people who ask for them. No bought engagement, no private accounts, no scraping behind a login, at any step.</li>
     </ol>

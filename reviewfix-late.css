@@ -1,0 +1,13 @@
+/* Review fix late 2026-12-25: widen column, dock safe area, tidy chips */
+body{padding-bottom:calc(118px + env(safe-area-inset-bottom))!important}
+.weights-note{max-width:640px;margin:14px auto 0;text-align:left;background:rgba(255,255,255,.82);border:1px solid #d9e8dc;border-radius:16px;padding:12px 16px;font-size:.92rem;line-height:1.55;color:#23403a}
+.weights-note strong{color:#0c2b26}
+.rampChip{transform:none!important;position:static!important;display:inline-flex;margin:4px}
+@media(max-width:640px){
+ .heroInner,main>section,.wrap,.container{max-width:100%!important}
+ .hero{padding-left:14px!important;padding-right:14px!important}
+ .rampStage{transform:none!important;margin-left:0!important;margin-right:0!important;width:100%!important}
+ .rampMonitor,.rampPhone{transform:none!important}
+ .floatPhoto{display:none!important}
+ .weights-note{margin-left:2px;margin-right:2px}
+}
