@@ -83,3 +83,6 @@
 Single header and single right panel. Duplicate menu brand removed, panel no longer slides across the page or sticks, menu links jump instantly to their sections, X, Escape and backdrop all close and revert the icon.
 
 - Ramp mechanism 3D hero 2026-12-24, mechanism only, Mindcase next release.
+
+## 2026-12-25 theme switch visibility
+- Dark mode sun icon now sits in a dark glass circle with warm yellow icon and border, clearly visible on dark sections. Light mode moon icon sits in a white circle with navy icon. Switch is 44px with focus ring.
