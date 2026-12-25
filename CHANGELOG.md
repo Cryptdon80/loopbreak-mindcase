@@ -1,3 +1,7 @@
+## 2026-12-25 dock own pages
+
+- Dock icons open their own pages: Home, Import, Board, Brief, Saved, Your call. One page at a time, single active dock item preserved, theme switch and 3D preserved. Menu Formula, Calibrate, Cost, What's real and Proof land on the Your call page. Legacy section links route to the right page. Search, niche chips, saved board load and CSV import finish on the Board page.
+
 # Changelog
 
 ## 2026-12-23, local build v0.1

@@ -1,0 +1,8 @@
+/* Loopbreak dock own pages 2026-12-25. One page at a time, dock and
+   theme untouched. */
+main > .page-hidden{display:none!important}
+@keyframes loopPageIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+body[data-loop-page] main > section:not(.page-hidden),body[data-loop-page] main > .marquee:not(.page-hidden),body[data-loop-page] main > .quickActions:not(.page-hidden){animation:loopPageIn .32s ease both}
+@media (prefers-reduced-motion:reduce){
+  body[data-loop-page] main > section:not(.page-hidden),body[data-loop-page] main > .marquee:not(.page-hidden),body[data-loop-page] main > .quickActions:not(.page-hidden){animation:none}
+}

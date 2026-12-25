@@ -80,3 +80,7 @@ Server side only. The browser never sees the Mindcase key.
 - Motion: new cards use the sleek 3D tilt layer with a gradient edge and reduced motion guard. Hamburger lines become an X while open, menu words with small arrows unchanged.
 - Roadmap: Roadmap: Mindcase live boards, measured 7 day outcomes and alerts.
 - Tests 59 passing. Writeup note: the growth loop is the share kit plus digest, but real users still need the live Mindcase sweep and a public link. Say that plainly.
+
+## Pages
+
+The bottom dock opens separate pages: Home `#/home`, Import `#/import`, Board `#/board`, Brief `#/brief`, Saved `#/saved`, Your call `#/call`. One page shows at a time with a single active dock item.
