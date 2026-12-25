@@ -14,7 +14,14 @@ header .cta,header .nav-cta,header .btn-primary,header .header-cta{border-radius
 .n15-links a{display:inline-flex;align-items:center;gap:7px;color:rgba(255,255,255,.8)!important;text-decoration:none!important;font:600 13px/1.1 system-ui,sans-serif;padding:10px 12px;border-radius:999px;white-space:nowrap;transition:.2s}
 .n15-links a svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
 .n15-links a em{display:none;font-style:normal;opacity:.55;font-size:11px}
-.n15-links a:hover,.n15-links a.active{background:rgba(255,255,255,.16);color:#fff!important}
+/* Single active shadow: only .active is lit. Hover is pointer-only so a tap
+   cannot leave a sticky hover pill on a second dock item. */
+.n15-links a{-webkit-tap-highlight-color:transparent}
+.n15-links a.active{background:rgba(255,255,255,.18);color:#fff!important;box-shadow:0 8px 20px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.18)}
+@media(hover:hover) and (pointer:fine){.n15-links a:hover{background:rgba(255,255,255,.16);color:#fff!important}}
+.n15-links a:focus:not(:focus-visible){outline:none}
+.n15-links a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.n15-links a:active{transform:scale(.96)}
 .n15-toggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(14,18,26,.88);color:#fff;font:600 13px system-ui;cursor:pointer;box-shadow:0 14px 34px rgba(0,0,0,.22);backdrop-filter:blur(16px)}
 .n15-toggle svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
 .n15-toggle kbd{font:600 10px system-ui;padding:3px 6px;border-radius:6px;background:rgba(255,255,255,.14)}

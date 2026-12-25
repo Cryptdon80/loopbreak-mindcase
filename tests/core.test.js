@@ -905,3 +905,15 @@ test("super2 UI: quality, share kit, tilt card, proof, no em dash", () => {
   assert.ok(css.includes(".super2Card")); assert.ok(sleek.includes(".super2Card"));
   assert.ok(!html.includes("\u2014"));
 });
+test("dock: single active shadow, no duplicate targets, no sticky touch hover", () => {
+  const js = fs.readFileSync(path.join(__dirname, "..", "nav15.js"), "utf8");
+  const css = fs.readFileSync(path.join(__dirname, "..", "nav15.css"), "utf8");
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.ok(js.includes("a.id==='modePill'"), "See sample CTA kept out of dock");
+  assert.ok(js.includes("x.href===href"), "dock dedupes by href");
+  assert.ok(js.includes("function setActive"), "one helper owns active state");
+  assert.ok(js.includes("lockUntil"), "scroll-spy locked during click scroll");
+  assert.ok(css.includes("@media(hover:hover) and (pointer:fine)"), "hover is pointer only");
+  assert.ok(!css.includes(".n15-links a:hover,.n15-links a.active"), "hover no longer shares active pill");
+  assert.ok(html.includes("dockfix20261225"), "cache bust present");
+});

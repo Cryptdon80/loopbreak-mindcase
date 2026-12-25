@@ -86,3 +86,6 @@ Single header and single right panel. Duplicate menu brand removed, panel no lon
 
 ## 2026-12-25 theme switch visibility
 - Dark mode sun icon now sits in a dark glass circle with warm yellow icon and border, clearly visible on dark sections. Light mode moon icon sits in a white circle with navy icon. Switch is 44px with focus ring.
+
+## 2026-12-25 dock single active shadow
+- Bottom dock now lights only the tapped item. See sample CTA removed from the dock because it shared the Board section target, dock links dedupe by href, scroll-spy is locked during a click scroll and lights one item only, and hover styling is pointer-only so a tap leaves no sticky shadow on another icon.
