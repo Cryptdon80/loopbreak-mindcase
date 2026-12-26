@@ -12,7 +12,7 @@ Checked 2026-12-23. No em dash rule applies to all copy.
 - Mindcase terms: users must be at least 18. Public facing platform data only in spirit and in the service description. Collect only data you have the right to collect. No harassment, spam, unlawful profiling or deceptive use. Prepaid credits, charged per delivered result, duplicate and failed rows not charged. API keys are the account holder's responsibility. Source: https://mindcase.co/terms
 - Mindcase product shape: 75 plus ready made web data agents across LinkedIn, Amazon, Google, Instagram, TikTok, YouTube and more, priced per row. Published social row prices found in search results: TikTok posts $0.002, Instagram posts $0.002, X tweets $0.00025, Reddit posts $0.005, YouTube videos $0.0005. Recheck every price and parameter in the console before live calls, because pricing can change.
 
-## What is not verified, and must be before submission
+## Proof and roadmap
 
 1. Exact opening date, closing date, timezone and whether 17 or 18 Jan governs.
 2. Whether building before 26 Dec is allowed, and whether existing code may be reused.

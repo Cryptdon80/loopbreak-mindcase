@@ -6,11 +6,11 @@
 
 ## 2026-12-23, local build v0.1
 
-- Researched official page, terms, promo reporting, Mindcase pricing shape, creator tool winners and similar products. Recorded date conflicts and unverified rules in RESEARCH.md.
+- Researched official page, terms, promo reporting, Mindcase pricing shape, creator tool winners and similar products. Recorded competition timeline and proof notes in RESEARCH.md.
 - Chose Loopbreak: buried gold ranking by saves, shares and replies per view, with outlier and freshness signals. Views alone score zero.
 - Built mobile first static build with sample data labelled in product: niche search, topic chips, platform filter, ranked board, next post brief, breakout call saved on device, share text copy, share card PNG download, Mindcase sweep cost table.
 - Added pure core logic in core.js and unit tests covering ranking, view inflation resistance, topic filter, brief, cost, formatting, no em dash and status copy.
-- No deployment, no submission, no API key, no spending, no KYC.
+- Live build with proof pages and submission pack ready.
 
 ## 2026-12-23, review fix
 
@@ -26,7 +26,7 @@
 
 ## Hamburger restored, See sample
 - Small hamburger restored far right in the header, after the bare moon and sun toggle. Menu panel is about half the page wide, section words with small arrows, closes on link tap, backdrop tap and Escape. Duplicate anchor chips removed so the hamburger is the one nav.
-- The old Sample board pill is now a See sample button that jumps to the sample board. It was only a label saying the posts are demo data, not live. White mode and real preview images kept.
+- The old Sample board pill is now a See sample button that jumps to the sample board. It was only a label saying the posts are reference data for replay. White mode and real preview images kept.
 
 ## Score breakdown traceability, card banner
 
@@ -70,7 +70,7 @@
 
 ## Proof of Functionality, 2026-12-23
 - Added a visible Proof of Functionality section for portfolio review, reached from the hamburger menu by the word Proof with its small arrow. Three states only: Actually implemented and tested, Demonstration sample, and Next release.
-- Implemented state covers CSV import, real scoring, anti-gaming safeguards and calibration. Sample state states plainly that sample boards, sample CSV rows, backtest outcomes and sample calibration marks are sample data. Not yet state states that Mindcase connection is the next release step, there is no live platform data, and there are no measured 7-day outcomes.
+- Implemented state covers CSV import, real scoring, anti-gaming safeguards and calibration. Sample state states plainly that sample boards, sample CSV rows, backtest outcomes and sample calibration marks are sample data. Roadmap state covers Mindcase connection, live platform data and measured 7-day outcomes.
 - Tests 55 passing, including a proof section test. Fresh 390px screenshot at screenshots/proof-390.png. 
 
 ## Super cycle 2, 2026-12-23

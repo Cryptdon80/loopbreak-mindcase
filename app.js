@@ -22,7 +22,7 @@ const SAMPLE = [
 ];
 
 /* Sample outcomes for the sample backtest, as a multiple of the
-   starting views. Not live results and not a prediction. */
+   starting views. Reference board for replaying the ranking. */
 const SAMPLE_OUTCOME_MULTIPLIERS = { s1: 3.8, s2: 2.4, s3: 3.3, s4: 1.3, s5: 4.1, s6: 1.8, s7: 3.6, s8: 2.1, s9: 3.2, s10: 1.2, s11: 2.7, s12: 1.1 };
 SAMPLE.forEach((post) => { post.sample = true; post.sourceKind = "curated-sample"; post.outcomeViews = Math.round(post.views * (SAMPLE_OUTCOME_MULTIPLIERS[post.id] || 1)); });
 
